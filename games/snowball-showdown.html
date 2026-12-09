@@ -662,7 +662,7 @@ function collidesWithWall(x, z, radius=1.0){
     const cos=Math.cos(-w.yaw), sin=Math.sin(-w.yaw);
     const lx=dx*cos-dz*sin, lz=dx*sin+dz*cos;
     // wall is 9 wide (x), 1.8 deep (z) — treat as expanded box
-    if(Math.abs(lx) < 4.5+radius && Math.abs(lz) < 0.9+radius) return true;
+    if(Math.abs(lx) < 4.5+radius && Math.abs(lz) < 0.5+radius) return true;
   }
   return false;
 }
@@ -789,7 +789,7 @@ function updateProjectiles(dt){
       // transform to wall-local space
       const cos=Math.cos(-w.yaw), sin=Math.sin(-w.yaw);
       const lx=dx*cos-dz*sin, lz=dx*sin+dz*cos;
-      if(Math.abs(lx)<4.5 && Math.abs(lz)<0.9 && p.mesh.position.y>w.pos.y+0.1 && p.mesh.position.y<w.pos.y+6.0){
+      if(Math.abs(lx)<4.5 && Math.abs(lz)<0.5 && p.mesh.position.y>w.pos.y+0.1 && p.mesh.position.y<w.pos.y+6.0){
         damageWall(w, 1); scene.remove(p.mesh); projectiles.splice(i,1); hitWall=true; break;
       }
     }
@@ -836,9 +836,9 @@ function spawnBigMound(pos){
 function getGroundHeight(x,z){let h=0;for(const m of bigMounds){const dx=x-m.pos.x,dz=z-m.pos.z,d2=dx*dx+dz*dz;if(d2<m.radius*m.radius){const y=m.height*Math.sqrt(1-d2/(m.radius*m.radius));if(y>h)h=y;}}return h;}
 
 // ---- Player-built snow walls ----
-const WALL_GEO = new THREE.BoxGeometry(9, 6, 1.8);
+const WALL_GEO = new THREE.BoxGeometry(9, 6, 1);
 const WALL_MAT = new THREE.MeshStandardMaterial({ color: 0xeaf2ff, roughness: 0.85, emissive: 0x1a2a3a, emissiveIntensity: 0.05 });
-const WALL_MAX_HITS = 5; // snowballs to destroy
+const WALL_MAX_HITS = 10; // snowballs to destroy
 let buildState = null; // {pos, timer, total}
 
 function tryBuildWall(){
@@ -961,16 +961,16 @@ function drawWallCracks(w){
   ctx.lineCap = 'round';
   // seed-based pseudo-random for consistent crack patterns per level
   const cracks = [
-    // level 1: one crack
     [[128,20],[110,80],[140,130],[100,200]],
-    // level 2: add another
     [[40,60],[90,100],[130,140],[180,230]],
-    // level 3
     [[200,30],[170,90],[210,150],[230,220]],
-    // level 4
     [[20,180],[70,150],[120,180],[170,210],[220,180]],
-    // level 5 (about to break)
     [[80,10],[100,70],[60,130],[120,160],[80,240]],
+    [[10,100],[60,120],[110,100],[160,130],[210,110],[240,140]],
+    [[150,240],[130,190],[170,150],[140,100],[180,50]],
+    [[30,230],[80,200],[120,220],[160,190],[200,230],[240,200]],
+    [[220,60],[180,80],[140,60],[100,80],[60,60],[20,80]],
+    [[128,128],[90,100],[60,140],[100,180],[140,160],[180,200],[210,150],[170,110]],
   ];
   for(let i = 0; i < damageLevel && i < cracks.length; i++){
     const pts = cracks[i];
@@ -1047,19 +1047,19 @@ function updateParticles(dt){
 }
 
 // ---- Grab highlight + wall preview ----
-let grabHighlight = null;  // ring around the target pile
+let grabHighlight = null;  // bright outline mesh around the target pile
+let grabHighlightTarget = null; // track which object is highlighted
 let wallPreview = null;    // translucent wall mesh showing placement
 
 function initHighlights(){
-  // snow pile highlight: a yellow ring
-  const ringGeo = new THREE.TorusGeometry(0.8, 0.08, 6, 20);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.8 });
-  grabHighlight = new THREE.Mesh(ringGeo, ringMat);
-  grabHighlight.rotation.x = Math.PI / 2;
+  // snow pile highlight: bright emissive sphere that wraps around the target
+  const hlGeo = new THREE.SphereGeometry(0.75, 12, 8);
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.35, depthWrite: false });
+  grabHighlight = new THREE.Mesh(hlGeo, hlMat);
   grabHighlight.visible = false;
   scene.add(grabHighlight);
   // wall preview: translucent box matching wall size
-  const wallGeo = new THREE.BoxGeometry(9, 6, 1.8);
+  const wallGeo = new THREE.BoxGeometry(9, 6, 1);
   const wallMat = new THREE.MeshBasicMaterial({ color: 0xb8e0ff, transparent: true, opacity: 0.25, depthWrite: false });
   wallPreview = new THREE.Mesh(wallGeo, wallMat);
   wallPreview.visible = false;
@@ -1069,29 +1069,37 @@ function initHighlights(){
 function findBestGrabTarget(){
   const camPos=camera.position.clone(),camDir=new THREE.Vector3();camera.getWorldDirection(camDir);
   let bestStack=null,bestScore=Infinity;
+  let nearStack=null, nearDist=Infinity; // auto-target within close range
   for(const s of snowStacks.values()){
     const c=new THREE.Vector3(s.x,0.18+(s.count-1)*0.42,s.z);
     const to=new THREE.Vector3().subVectors(c,camPos);
     const hdist=Math.sqrt(to.x*to.x+to.z*to.z);
     if(hdist>GRAB_RANGE) continue;
+    // auto-target: if very close (within 2.5 units), grab regardless of aim
+    if(hdist < 2.5 && hdist < nearDist){ nearDist=hdist; nearStack=s; }
     to.normalize();
     const dot=to.dot(camDir);
     if(dot<0.3) continue;
     const sc=hdist-dot*2;
     if(sc<bestScore){bestScore=sc;bestStack=s;}
   }
+  // prefer auto-targeted close pile if no aimed pile found
+  if(!bestStack && nearStack) bestStack=nearStack;
   let bestMound=null,bestMS=Infinity;
+  let nearMound=null, nearMDist=Infinity;
   for(const m of bigMounds){
     const c=m.pos.clone();c.y=m.height*0.5;
     const to=new THREE.Vector3().subVectors(c,camPos);
     const hdist=Math.sqrt(to.x*to.x+to.z*to.z);
     if(hdist>GRAB_RANGE+m.radius) continue;
+    if(hdist < 3.0 && hdist < nearMDist){ nearMDist=hdist; nearMound=m; }
     to.normalize();
     const dot=to.dot(camDir);
     if(dot<0.2) continue;
     const sc=hdist-dot*2;
     if(sc<bestMS){bestMS=sc;bestMound=m;}
   }
+  if(!bestMound && nearMound) bestMound=nearMound;
   // return the better target
   if(bestMound && (!bestStack || bestMS < bestScore)){
     return { type:'mound', mound:bestMound, pos:bestMound.pos.clone().setY(bestMound.height*0.5) };
@@ -1104,15 +1112,18 @@ function findBestGrabTarget(){
 
 function updateHighlights(){
   if(!grabHighlight) return;
-  // grab highlight
+  // grab highlight — bright outline on the target pile
   const cap=upgrades.capacity.value();
   if(state.started && !state.gameOver && !mpDead && state.ammo < cap){
     const target = findBestGrabTarget();
     if(target){
       grabHighlight.position.copy(target.pos);
-      grabHighlight.position.y = 0.1;
       grabHighlight.visible = true;
-      grabHighlight.scale.setScalar(1 + Math.sin(clock.elapsedTime*6)*0.1); // pulse
+      // pulse scale
+      const pulse = 1 + Math.sin(clock.elapsedTime*6)*0.08;
+      grabHighlight.scale.setScalar(pulse);
+      // brighten opacity pulse
+      grabHighlight.material.opacity = 0.3 + Math.sin(clock.elapsedTime*6)*0.1;
     } else {
       grabHighlight.visible = false;
     }
@@ -1128,7 +1139,6 @@ function updateHighlights(){
     wallPreview.rotation.y = player.yaw;
     wallPreview.visible = true;
   } else if(buildState){
-    // show at build position
     wallPreview.position.copy(buildState.pos);
     wallPreview.position.y += 3.0;
     wallPreview.rotation.y = player.yaw;
@@ -1183,7 +1193,7 @@ function resolveCollisions(){
     const dx=player.pos.x-w.pos.x, dz=player.pos.z-w.pos.z;
     const cos=Math.cos(-w.yaw), sin=Math.sin(-w.yaw);
     const lx=dx*cos-dz*sin, lz=dx*sin+dz*cos;
-    const halfW=4.5+player.radius, halfD=0.9+player.radius;
+    const halfW=4.5+player.radius, halfD=0.5+player.radius;
     if(Math.abs(lx)<halfW && Math.abs(lz)<halfD){
       // push out along the axis of least penetration
       const penX=halfW-Math.abs(lx), penZ=halfD-Math.abs(lz);
@@ -1255,23 +1265,9 @@ function updateGrabIndicator(){
   const cap=upgrades.capacity.value();
   if(state.ammo>=cap){ind.textContent='Full! ('+state.ammo+'/'+cap+')';ind.classList.add('show');return;}
   ind.innerHTML='Press <span class="key">E</span> to grab snow';
-  const camPos=camera.position.clone(),camDir=new THREE.Vector3();camera.getWorldDirection(camDir);
-  let can=false;
-  for(const s of snowStacks.values()){
-    const c=new THREE.Vector3(s.x,0.18+(s.count-1)*0.42,s.z);
-    const to=new THREE.Vector3().subVectors(c,camPos);
-    const hdist=Math.sqrt(to.x*to.x+to.z*to.z);
-    if(hdist>GRAB_RANGE)continue;to.normalize();
-    if(to.dot(camDir)>=0.3){can=true;break;}
-  }
-  if(!can)for(const m of bigMounds){
-    const c=m.pos.clone();c.y=m.height*0.5;
-    const to=new THREE.Vector3().subVectors(c,camPos);
-    const hdist=Math.sqrt(to.x*to.x+to.z*to.z);
-    if(hdist>GRAB_RANGE+m.radius)continue;to.normalize();
-    if(to.dot(camDir)>=0.2){can=true;break;}
-  }
-  ind.classList.toggle('show',can);
+  // use findBestGrabTarget which includes auto-target for close piles
+  const target = findBestGrabTarget();
+  ind.classList.toggle('show', !!target);
 }
 
 // ==================================================================
@@ -1913,9 +1909,6 @@ function updateMinimap(){
   const cx=W/2, cy=H/2;
   const radarPx = Math.min(W,H)/2 - 2;
   const scale = radarPx / RADAR_RADIUS;
-  // world delta -> radar pixel
-  const rx = dx => cx + dx*scale;
-  const ry = dz => cy + dz*scale;
   // clear
   ctx.clearRect(0,0,W,H);
   // radar background circle
@@ -1926,12 +1919,12 @@ function updateMinimap(){
   for(let r=radarPx/3; r<radarPx; r+=radarPx/3){
     ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
   }
-  // crosshair lines
+  // crosshair lines (fixed, don't rotate)
   ctx.beginPath();
   ctx.moveTo(cx,cy-radarPx); ctx.lineTo(cx,cy+radarPx);
   ctx.moveTo(cx-radarPx,cy); ctx.lineTo(cx+radarPx,cy);
   ctx.stroke();
-  // radar sweep line (rotating)
+  // radar sweep line (rotating independently)
   const sweepAngle = clock.elapsedTime * 1.5 % (Math.PI*2);
   const grad = ctx.createLinearGradient(cx, cy, cx+Math.cos(sweepAngle)*radarPx, cy+Math.sin(sweepAngle)*radarPx);
   grad.addColorStop(0, 'rgba(180,220,255,0.4)');
@@ -1944,10 +1937,19 @@ function updateMinimap(){
   // clip to circle
   ctx.save();
   ctx.beginPath(); ctx.arc(cx,cy,radarPx,0,Math.PI*2); ctx.clip();
+  // rotate everything by player's yaw so player faces "up"
+  // player.yaw: 0 = facing -Z. We want forward to be up (negative Y on canvas).
+  // Forward direction in world: (-sin(yaw), -cos(yaw)). We rotate canvas by -yaw so forward maps to up.
+  ctx.translate(cx, cy);
+  ctx.rotate(-player.yaw);
+  ctx.translate(-cx, -cy);
+  // now world delta -> radar pixel (same as before, but rotated)
+  const rx = dx => cx + dx*scale;
+  const ry = dz => cy + dz*scale;
   // map border (rectangle at ±WORLD_SIZE) — bright and thick
   ctx.strokeStyle='rgba(120,255,150,0.9)'; ctx.lineWidth=3;
   const bx = WORLD_SIZE * scale;
-  ctx.strokeRect(cx-bx, cy-bx, bx*2, bx*2);
+  ctx.strokeRect(rx(-WORLD_SIZE+player.pos.x), ry(-WORLD_SIZE+player.pos.z), bx*2, bx*2);
   // snow piles (white dots, only nearby)
   ctx.fillStyle='rgba(255,255,255,0.6)';
   for(const s of snowStacks.values()){
@@ -1968,13 +1970,13 @@ function updateMinimap(){
     if(dx*dx+dz*dz > (RADAR_RADIUS+m.radius)*(RADAR_RADIUS+m.radius)) continue;
     ctx.beginPath(); ctx.arc(rx(dx), ry(dz), Math.max(2, m.radius*scale), 0, Math.PI*2); ctx.fill();
   }
-  // walls (white bars)
+  // walls (white bars, rotated with wall yaw relative to player)
   ctx.fillStyle='rgba(200,220,255,0.85)';
   for(const w of walls){
     const dx=w.pos.x-player.pos.x, dz=w.pos.z-player.pos.z;
     if(dx*dx+dz*dz > (RADAR_RADIUS+5)*(RADAR_RADIUS+5)) continue;
     ctx.save(); ctx.translate(rx(dx), ry(dz)); ctx.rotate(-w.yaw);
-    ctx.fillRect(-4.5*scale, -0.9*scale, 9*scale, 1.8*scale);
+    ctx.fillRect(-4.5*scale, -0.5*scale, 9*scale, 1*scale);
     ctx.restore();
   }
   // trees/rocks (green rectangles)
@@ -2009,10 +2011,9 @@ function updateMinimap(){
     }
   }
   ctx.restore();
-  // player arrow (center, always)
+  // player arrow (center, always pointing up since radar rotates with player)
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(-player.yaw);
   ctx.fillStyle= mpInfected ? '#ff4d4d' : '#4dff8a';
   ctx.beginPath();
   ctx.moveTo(0,-6); ctx.lineTo(4,5); ctx.lineTo(-4,5); ctx.closePath();
