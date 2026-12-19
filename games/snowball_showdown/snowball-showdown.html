@@ -67,6 +67,8 @@
   #ammo-panel .small { font-size:11px; opacity:.7; letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
   #hint-panel { bottom:20px; left:20px; font-size:12px; opacity:.85; padding:8px 14px; max-width:220px; line-height:1.6; }
   #score-panel { top:16px; right:16px; text-align:right; min-width:170px; }
+  #pause-btn { pointer-events:auto; margin-top:8px; width:100%; background:rgba(180,220,255,.12); border:1px solid rgba(180,220,255,.35); border-radius:8px; color:#fff; font-size:12px; letter-spacing:1px; padding:5px 0; cursor:pointer; font-family:inherit; }
+  #pause-btn:hover { background:rgba(180,220,255,.28); }
   #score-panel .big { font-size:28px; font-weight:bold; color:#ffe27a; line-height:1; }
   #grab-indicator { position:absolute; top:58%; left:50%; transform:translateX(-50%); background:rgba(10,30,50,.7); border:1px solid rgba(180,220,255,.4); padding:8px 16px; border-radius:20px; color:#fff; font-size:13px; opacity:0; transition:opacity .15s; white-space:nowrap; }
   #grab-indicator.show { opacity:1; }
@@ -90,9 +92,9 @@
   #death-screen .dstats b { color:#ffe27a; font-size:22px; }
 
   /* ===== Upgrade shop ===== */
-  #upgrade-screen { background:radial-gradient(ellipse at center,rgba(20,12,35,.93),rgba(0,0,0,.97)); overflow-y:auto; padding-top:40px; }
+  #upgrade-screen { background:radial-gradient(ellipse at center,rgba(20,12,35,.93),rgba(0,0,0,.97)); overflow-y:auto; padding-top:24px; padding-bottom:30px; justify-content:flex-start; }
   #upgrade-screen h1 { font-size:42px; letter-spacing:2px; margin-bottom:6px; color:#b8e0ff; }
-  #upgrade-screen .money-display { font-size:22px; color:#4dff8a; margin-bottom:22px; font-weight:bold; }
+  #upgrade-screen .money-display { position:sticky; top:0; z-index:5; margin-bottom:14px; padding:10px 26px; border-radius:10px; background:rgba(8,6,16,.94); box-shadow:0 4px 14px rgba(0,0,0,.5); font-size:22px; color:#4dff8a; font-weight:bold; }
   #upgrade-screen .money-display b { font-size:26px; }
   .upgrades-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:760px; width:100%; margin-bottom:20px; }
   .upgrade-card { background:rgba(255,255,255,.06); border:1px solid rgba(180,220,255,.25); border-radius:12px; padding:16px 14px; text-align:center; transition:border-color .15s; }
@@ -138,6 +140,7 @@
       <button class="mode-btn diff-btn" data-diff="easy"><h2>EASY</h2><p>3 snowmen · fewer obstacles</p></button>
       <button class="mode-btn diff-btn" data-diff="normal"><h2>NORMAL</h2><p>5 snowmen · balanced</p></button>
       <button class="mode-btn diff-btn" data-diff="hard"><h2>HARD</h2><p>10 snowmen · heavy snow</p></button>
+      <button class="mode-btn diff-btn" data-diff="impossible"><h2>IMPOSSIBLE</h2><p>15 snowmen · rapid fire · sniper range</p></button>
     </div>
   </div>
   <div id="mp-setup" style="display:none;">
@@ -219,17 +222,18 @@
     <div class="big" id="score-val">0</div>
     <div style="font-size:11px;opacity:.7;margin-top:4px;">Hits: <span id="hits-val">0</span></div>
     <div style="font-size:13px;color:#4dff8a;margin-top:2px;" id="bank-line">Bank: <span id="money-val">0</span></div>
+    <button id="pause-btn" title="Pause (Esc)">❚❚ PAUSE <span style="opacity:.55;font-size:10px;">ESC</span></button>
   </div>
   <div id="scoreboard"><h4>Scoreboard</h4><div id="sb-body"></div></div>
   <div id="ammo-panel" class="hud-panel"><div class="big" id="ammo-val">0 / 20</div><div class="small">Snowballs in hand</div></div>
-  <div id="hint-panel" class="hud-panel"><span class="key">E</span> grab &nbsp; <span class="key">LMB</span> throw<br><span class="key">Q</span>+<span class="key">C</span> wall &nbsp; <span class="key">F</span> magnet &nbsp; <span class="key">G</span>+<span class="key">C</span> airstrike<br><span class="key">Space</span> jump &nbsp; <span class="key">Shift</span> sprint</div>
+  <div id="hint-panel" class="hud-panel"><span class="key">E</span> grab &nbsp; <span class="key">LMB</span> throw<br><span class="key">Q</span>+<span class="key">C</span> wall &nbsp; <span class="key">F</span> magnet &nbsp; <span class="key">G</span> snow launch<br><span class="key">Space</span> jump &nbsp; <span class="key">Shift</span> sprint</div>
   <div id="ability-panel" style="position:absolute;bottom:125px;left:20px;display:flex;flex-direction:column;gap:8px;pointer-events:none;">
     <div id="magnet-cd" style="background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;padding:8px 14px;color:#fff;text-align:center;min-width:70px;display:none;">
       <div style="font-size:11px;opacity:.7;letter-spacing:1px;">MAGNET [F]</div>
       <div id="magnet-cd-val" style="font-size:18px;font-weight:bold;">Ready</div>
     </div>
     <div id="airstrike-cd" style="background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;padding:8px 14px;color:#fff;text-align:center;min-width:70px;display:none;">
-      <div style="font-size:11px;opacity:.7;letter-spacing:1px;">AIRSTRIKE [G]</div>
+      <div style="font-size:11px;opacity:.7;letter-spacing:1px;">SNOW LAUNCH [G]</div>
       <div id="airstrike-cd-val" style="font-size:18px;font-weight:bold;">Ready</div>
     </div>
   </div>
@@ -242,6 +246,16 @@
   <div id="human-banner" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);background:rgba(20,80,40,.7);border:1px solid rgba(100,255,150,.5);border-radius:8px;padding:6px 18px;color:#fff;font-size:15px;font-weight:bold;display:none;">SURVIVE THE SNOWMEN!</div>
 </div>
 <div id="hit-flash"></div>
+
+<!-- ===== PAUSE ===== -->
+<div id="pause-screen" class="screen flex" style="display:none;background:rgba(4,10,22,.78);">
+  <h1 class="title">PAUSED</h1>
+  <div class="subtitle" id="pause-sub"></div>
+  <div class="row" style="margin-top:26px;">
+    <button class="btn green" id="pause-resume">RESUME</button>
+    <button class="btn ghost" id="pause-home">HOME</button>
+  </div>
+</div>
 
 <!-- ===== DEATH ===== -->
 <div id="death-screen" class="screen flex">
@@ -321,6 +335,7 @@ let isHost = false;
 let roomId = null;
 let mpConfig = { mode:'ffa', killTarget:10, snowmenCount:6, botsTeam1:0, botsTeam2:0 };
 let mpState = 'lobby';     // 'lobby'|'playing'|'ended'
+let mpBallSeq = 0;         // running id for my own thrown snowballs (mp)
 let remotePlayers = new Map();  // id -> { mesh, name, team, kills, alive, lastPos, lastYaw, lerpPos }
 let mpDead = false;
 let mpRespawnAt = 0;
@@ -330,11 +345,12 @@ let isHostSim = false;     // host simulates snowmen in MP
 let lastSnowmanBroadcast = 0;
 let gameOverHandled = false;
 
-// Difficulty params
+// Difficulty params (throwRange = throw trigger distance, throwVel = projectile speed, throwCdMin/Span = throw cooldown seconds)
 const DIFF = {
-  easy:   { snowmen:3, obstacleMul:0.5, snowmanSpeed:0.7, snowfall:600,  regen:true,  killTarget:0 },
-  normal: { snowmen:5, obstacleMul:1.0, snowmanSpeed:1.0, snowfall:1000, regen:true,  killTarget:0 },
-  hard:   { snowmen:10,obstacleMul:1.0, snowmanSpeed:1.4, snowfall:1800, regen:true,  killTarget:0 },
+  easy:   { snowmen:3,  obstacleMul:0.5, snowmanSpeed:0.7, snowfall:600,  regen:true,  killTarget:0, throwCdMin:1.8, throwCdSpan:2.2, throwRange:22, throwVel:26, throwArcComp:false },
+  normal: { snowmen:5,  obstacleMul:1.0, snowmanSpeed:1.0, snowfall:1000, regen:true,  killTarget:0, throwCdMin:1.8, throwCdSpan:2.2, throwRange:22, throwVel:26, throwArcComp:false },
+  hard:   { snowmen:10, obstacleMul:1.0, snowmanSpeed:1.4, snowfall:1800, regen:true,  killTarget:0, throwCdMin:1.8, throwCdSpan:2.2, throwRange:22, throwVel:26, throwArcComp:false },
+  impossible:{ snowmen:15, obstacleMul:1.2, snowmanSpeed:1.6, snowfall:2200, regen:true, killTarget:0, throwCdMin:0.1, throwCdSpan:0.4, throwRange:38, throwVel:45, throwArcComp:true },
 };
 
 // Upgrades
@@ -351,12 +367,12 @@ const upgrades = {
   magnet:     { name:'Magnet Ability', max:1, baseCost:80, costMul:1, level:0, value:()=>upgrades.magnet.level, display:()=>upgrades.magnet.level?'Unlocked':'Locked' },
   magnetRange:{ name:'Magnet Range', max:8, baseCost:40, costMul:1.4, level:0, value:()=>8+upgrades.magnetRange.level*2, display:()=>`${upgrades.magnetRange.value().toFixed(0)}m` },
   magnetCd:   { name:'Magnet Cooldown', max:8, baseCost:40, costMul:1.4, level:0, value:()=>Math.max(3,15-upgrades.magnetCd.level*1.5), display:()=>`${upgrades.magnetCd.value().toFixed(1)}s` },
-  airstrike:  { name:'Airstrike Ability', max:1, baseCost:100, costMul:1, level:0, value:()=>upgrades.airstrike.level, display:()=>upgrades.airstrike.level?'Unlocked':'Locked' },
-  airstrikeCd:{ name:'Airstrike Cooldown', max:8, baseCost:50, costMul:1.4, level:0, value:()=>Math.max(5,20-upgrades.airstrikeCd.level*2), display:()=>`${upgrades.airstrikeCd.value().toFixed(1)}s` },
+  airstrike:  { name:'Snow Launch', max:1, baseCost:100, costMul:1, level:0, value:()=>upgrades.airstrike.level, display:()=>upgrades.airstrike.level?'Unlocked':'Locked' },
+  airstrikeCd:{ name:'Launch Cooldown', max:8, baseCost:50, costMul:1.4, level:0, value:()=>Math.max(5,20-upgrades.airstrikeCd.level*2), display:()=>`${upgrades.airstrikeCd.value().toFixed(1)}s` },
 };
 function upgradeCost(u){ return Math.floor(u.baseCost*Math.pow(u.costMul,u.level)); }
 
-let state = { started:false, health:100, ammo:0, score:0, hits:0, gameOver:false, snowRegenTimer:0, money:0, regenAccum:0, kills:0, deaths:0, mpAlive:true, lastDamageTime:-10, magnetCdEnd:0, airstrikeCdEnd:0 };
+let state = { started:false, health:100, ammo:0, score:0, hits:0, gameOver:false, snowRegenTimer:0, money:0, regenAccum:0, kills:0, deaths:0, mpAlive:true, lastDamageTime:-10, magnetCdEnd:0, airstrikeCdEnd:0, launchSpread:0.15, paused:false };
 const keys = {};
 let mouseLocked=false, lastGrabTime=0, lastThrowTime=0, cameraGrabBob=0;
 
@@ -569,8 +585,12 @@ function addLayerToStack(s){
   // check if 3 full-size snowballs are stacked (count = 30)
   if(s.count === SNOW_MAX_STACK * 3){
     spawnFriendlySnowman(new THREE.Vector3(s.x, 0, s.z));
-    // consume the stack
-    for(let i = 0; i < s.count; i++) popLayerFromStack(s);
+    // consume the entire stack — remove all meshes and delete
+    if(s.mesh) snowFieldGroup.remove(s.mesh);
+    for(const t of s.tiers) snowFieldGroup.remove(t);
+    s.tiers = [];
+    s.count = 0;
+    snowStacks.delete(s.x+','+s.z);
   }
 }
 function popLayerFromStack(s){
@@ -782,6 +802,17 @@ function updateFriendlySnowmen(dt){
       continue;
     }
     s.nextDirChange-=dt; s.nextThrow-=dt;
+    // push away from other friendly snowmen to prevent stacking
+    for(const o of friendlySnowmen){
+      if(o===s || o.frozen) continue;
+      const dx=s.pos.x-o.pos.x, dz=s.pos.z-o.pos.z;
+      const d=Math.sqrt(dx*dx+dz*dz);
+      if(d<2.5 && d>0.001){
+        const push=(2.5-d)*2;
+        s.pos.x+=(dx/d)*push*dt;
+        s.pos.z+=(dz/d)*push*dt;
+      }
+    }
     // find nearest enemy snowman
     let target=null, bestD=Infinity;
     for(const e of snowmen){
@@ -901,9 +932,11 @@ function updateSnowmen(dt){
     const toP=new THREE.Vector3().subVectors(player.pos,s.pos); toP.y=0; const dist=toP.length();
     if(s.nextDirChange<=0){s.yaw=Math.random()*Math.PI*2;s.nextDirChange=1.5+Math.random()*2.5;}
     let moveDir=new THREE.Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw)); let speed=1.6*sp;
-    if(dist<20){moveDir=toP.clone().normalize();moveDir.applyAxisAngle(new THREE.Vector3(0,1,0),Math.sin(clock.elapsedTime*0.7+s.group.id)*0.5);speed=3.0*sp;
-      if(s.nextThrow<=0&&dist<22){throwSnowballFromSnowman(s);s.nextThrow=1.8+Math.random()*2.2;}}
-    else if(dist>26){moveDir=toP.clone().normalize();speed=2.5*sp;}
+    const D=DIFF[difficulty]||DIFF.normal;
+    const tr=D.throwRange||22;
+    if(dist<tr-2){moveDir=toP.clone().normalize();moveDir.applyAxisAngle(new THREE.Vector3(0,1,0),Math.sin(clock.elapsedTime*0.7+s.group.id)*0.5);speed=3.0*sp;
+      if(s.nextThrow<=0&&dist<tr){throwSnowballFromSnowman(s);s.nextThrow=(D.throwCdMin||1.8)+Math.random()*(D.throwCdSpan||2.2);}}
+    else if(dist>tr+4){moveDir=toP.clone().normalize();speed=2.5*sp;}
     const next=s.pos.clone().addScaledVector(moveDir,speed*dt);
     if(Math.abs(next.x)<WORLD_SIZE-1.5&&Math.abs(next.z)<WORLD_SIZE-1.5&&!collidesWithWall(next.x,next.z)){
       s.pos.copy(next);
@@ -924,10 +957,23 @@ function updateSnowmanHealthBar(s){
   s.hbTex.needsUpdate=true;
 }
 function throwSnowballFromSnowman(s){
-  const target=player.pos.clone();const dist=target.distanceTo(s.pos);const t=dist/24;target.addScaledVector(player.vel,t*0.6);
-  const origin=s.pos.clone();origin.y=2.95;const dir=new THREE.Vector3().subVectors(target,origin).normalize();
+  const D=DIFF[difficulty]||DIFF.normal;
+  const vel=D.throwVel||26;
+  // small chance to target a friendly snowman instead of the player
+  let aim=player.pos.clone();
+  const allies=friendlySnowmen.filter(f=>!f.frozen&&f.spawning<=0&&f.pos.distanceTo(s.pos)<26);
+  if(allies.length&&Math.random()<0.2){
+    aim=allies[Math.floor(Math.random()*allies.length)].pos.clone();
+    aim.y+=1.4; // aim at the friendly snowman's body
+  } else {
+    aim.addScaledVector(player.vel,aim.distanceTo(s.pos)/vel*0.6); // lead the moving player
+  }
+  // arc compensation: aim above the target so long-range shots drop onto it
+  if(D.throwArcComp){ const tf=aim.distanceTo(s.pos)/vel; aim.y+=0.5*-GRAVITY*tf*tf; }
+  const origin=s.pos.clone();origin.y=s.pos.y+2.95; // spawn at chest height, even on mounds
+  const dir=new THREE.Vector3().subVectors(aim,origin).normalize();
   const mesh=new THREE.Mesh(PROJECTILE_GEO,PROJECTILE_MAT);mesh.castShadow=true;mesh.position.copy(origin);scene.add(mesh);
-  projectiles.push({mesh,vel:dir.clone().multiplyScalar(26),from:'snowman',life:0,radius:0.25,ownerId:null});
+  projectiles.push({mesh,vel:dir.clone().multiplyScalar(vel),from:'snowman',life:0,radius:0.25,ownerId:null});
 }
 
 // ==================================================================
@@ -946,15 +992,35 @@ function throwSnowballFromPlayer(){
   const start=camera.position.clone().addScaledVector(dir,0.6);start.y-=0.2;mesh.position.copy(start);scene.add(mesh);
   const speed=upgrades.throwSpeed.value();
   const isInf = mpConfig.mode==='survival' && mpInfected;
-  projectiles.push({mesh,vel:dir.clone().multiplyScalar(speed),from:'player',life:0,radius:0.25,ownerId:myPlayerId,infected:isInf});
+  const ballId = gameMode==='mp' ? myPlayerId+'-'+(++mpBallSeq) : null;
+  projectiles.push({mesh,vel:dir.clone().multiplyScalar(speed),from:'player',life:0,radius:0.25,ownerId:myPlayerId,infected:isInf,ballId});
   // MP: relay snowball
   if(gameMode==='mp'&&ws&&ws.readyState===1){
-    sendWS({type:'snowball',pos:[start.x,start.y,start.z],vel:[dir.x*speed,dir.y*speed,dir.z*speed],infected:isInf});
+    sendWS({type:'snowball',ballId,pos:[start.x,start.y,start.z],vel:[dir.x*speed,dir.y*speed,dir.z*speed],infected:isInf});
   }
 }
 function updateProjectiles(dt){
   for(let i=projectiles.length-1;i>=0;i--){
-    const p=projectiles[i];p.vel.y+=GRAVITY*dt;p.mesh.position.addScaledVector(p.vel,dt);p.life+=dt;
+    const p=projectiles[i];
+    // magnetized ball — abandons its trajectory and dashes toward the player
+    if(p.magnetized){
+      p.life+=dt;
+      const dx=player.pos.x-p.mesh.position.x, dy=(player.pos.y-0.5)-p.mesh.position.y, dz=player.pos.z-p.mesh.position.z;
+      const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      if(dist<0.9){
+        // caught — add to ammo
+        if(state.ammo<upgrades.capacity.value()){ state.ammo++; updateHUD(); }
+        spawnPoof(p.mesh.position.clone(),6);
+        scene.remove(p.mesh);projectiles.splice(i,1);continue;
+      }
+      p.magnetSpeed=Math.min((p.magnetSpeed||20)+100*dt,65);
+      const step=Math.min(p.magnetSpeed*dt,dist);
+      p.mesh.position.x+=dx/dist*step;p.mesh.position.y+=dy/dist*step;p.mesh.position.z+=dz/dist*step;
+      p.mesh.rotation.x+=dt*12;p.mesh.rotation.y+=dt*9;
+      if(p.life>4){scene.remove(p.mesh);projectiles.splice(i,1);}
+      continue;
+    }
+    p.vel.y+=GRAVITY*dt;p.mesh.position.addScaledVector(p.vel,dt);p.life+=dt;
     p.mesh.rotation.x+=dt*5;p.mesh.rotation.y+=dt*4;
     let hitMound=false;
     for(const m of bigMounds){const dx=p.mesh.position.x-m.pos.x,dz=p.mesh.position.z-m.pos.z,d2=dx*dx+dz*dz;if(d2<m.radius*m.radius){const sy=m.height*Math.sqrt(1-d2/(m.radius*m.radius));if(p.mesh.position.y<=sy+0.3&&p.mesh.position.y>=sy-0.3){hitMound=true;break;}}}
@@ -965,7 +1031,7 @@ function updateProjectiles(dt){
       if(dx*dx+dz*dz+dy*dy < r*r){hitMound=true;break;}
     }
     if(p.mesh.position.y<=0.15||hitMound){onProjectileImpact(p);scene.remove(p.mesh);projectiles.splice(i,1);continue;}
-    if(Math.abs(p.mesh.position.x)>WORLD_SIZE+5||Math.abs(p.mesh.position.z)>WORLD_SIZE+5||p.life>6){scene.remove(p.mesh);projectiles.splice(i,1);continue;}
+    if(Math.abs(p.mesh.position.x)>WORLD_SIZE+5||Math.abs(p.mesh.position.z)>WORLD_SIZE+5||p.life>15){scene.remove(p.mesh);projectiles.splice(i,1);continue;}
     // hit walls
     let hitWall=false;
     for(const w of walls){
@@ -984,7 +1050,7 @@ function updateProjectiles(dt){
         onSnowmanHit(s,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}
       // MP: hit remote players
       if(gameMode==='mp'){for(const[id,rp] of remotePlayers){if(!rp.alive)continue;const dx=p.mesh.position.x-rp.pos.x,dy=p.mesh.position.y-(rp.pos.y+1.0),dz=p.mesh.position.z-rp.pos.z;if(Math.sqrt(dx*dx+dy*dy+dz*dz)<1.0){
-        sendWS({type:'hit',targetId:id,damage:upgrades.damage.value()+Math.random()*5});scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
+        sendWS({type:'hit',targetId:id,damage:upgrades.damage.value()+Math.random()*5,snowLaunch:!!p.snowLaunch});scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
     } else if(p.from==='friendly'){
       // friendly snowball — hits enemy snowmen, NOT the player
       for(const s of snowmen){if(s.frozen)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z;if(Math.sqrt(dx*dx+dz*dz)<1.0&&p.mesh.position.y>0.3&&p.mesh.position.y<3.4){
@@ -1009,7 +1075,8 @@ function onProjectileImpact(p){
   }
 }
 function onSnowmanHit(s,p){
-  s.health-=upgrades.damage.value()+Math.random()*5; s.hitFlash=1.0; spawnPoof(p.mesh.position.clone(),16);
+  const dmg = upgrades.damage.value()+Math.random()*5;
+  s.health-=dmg; s.hitFlash=1.0; spawnPoof(p.mesh.position.clone(),16);
   if(gameMode==='sp'){state.score+=10;state.hits++;updateHUD();}
   if(s.health<=0) killSnowman(s);
 }
@@ -1070,7 +1137,7 @@ function tryBuildWall(){
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const pos = player.pos.clone().addScaledVector(fwd, 5);
   pos.y = getGroundHeight(pos.x, pos.z);
-  buildState = { pos, timer: 0, total: 1.5 };
+  buildState = { pos, timer: 0, total: 1.0 };
   state.ammo -= 10;
   updateHUD();
   $('build-progress').style.display = 'block';
@@ -1273,7 +1340,10 @@ let grabHighlightWire = null; // wireframe outline for extra visibility
 let grabHighlightTarget = null; // track which object is highlighted
 let wallPreview = null;    // translucent wall mesh showing placement
 let magnetTargetCircle = null; // circle showing magnet range
-let airstrikeTargetCircle = null; // circle showing airstrike target
+let airstrikeTargetCircle = null; // filled disc showing airstrike area
+let airstrikeRing = null;        // bright ring outline
+let airstrikeCrossV = null;      // crosshair vertical line
+let airstrikeCrossH = null;      // crosshair horizontal line
 
 function initHighlights(){
   // snow pile highlight: bright wireframe sphere that wraps AROUND the target
@@ -1310,8 +1380,27 @@ function initHighlights(){
   airstrikeTargetCircle = new THREE.Mesh(atGeo, atMat);
   airstrikeTargetCircle.rotation.x = -Math.PI / 2;
   airstrikeTargetCircle.visible = false;
-  airstrikeTargetCircle.renderOrder = 998;
+  airstrikeTargetCircle.renderOrder = 997;
   scene.add(airstrikeTargetCircle);
+  // bright ring outline
+  const arGeo = new THREE.RingGeometry(3.85, 4.0, 48);
+  const arMat = new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+  airstrikeRing = new THREE.Mesh(arGeo, arMat);
+  airstrikeRing.rotation.x = -Math.PI / 2;
+  airstrikeRing.visible = false;
+  airstrikeRing.renderOrder = 998;
+  scene.add(airstrikeRing);
+  // crosshair lines
+  airstrikeCrossV = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 7.8), new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }));
+  airstrikeCrossV.rotation.x = -Math.PI / 2;
+  airstrikeCrossV.visible = false;
+  airstrikeCrossV.renderOrder = 998;
+  scene.add(airstrikeCrossV);
+  airstrikeCrossH = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 0.1), new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }));
+  airstrikeCrossH.rotation.x = -Math.PI / 2;
+  airstrikeCrossH.visible = false;
+  airstrikeCrossH.renderOrder = 998;
+  scene.add(airstrikeCrossH);
 }
 
 function findBestGrabTarget(){
@@ -1410,31 +1499,28 @@ function updateHighlights(){
   } else {
     magnetTargetCircle.visible = false;
   }
-  // airstrike targeting circle — show where snowballs will land when holding G
-  if(state.started && !state.gameOver && !mpDead && upgrades.airstrike.level && keys['KeyG'] && state.ammo > 0){
-    const camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir);
-    const t = -camera.position.y / camDir.y;
-    const target = camera.position.clone().addScaledVector(camDir, Math.max(5, Math.min(50, t)));
-    target.y = 0.05;
-    airstrikeTargetCircle.position.copy(target);
-    airstrikeTargetCircle.material.opacity = 0.2 + Math.sin(clock.elapsedTime*4)*0.1;
-    airstrikeTargetCircle.visible = true;
-  } else {
-    airstrikeTargetCircle.visible = false;
-  }
+  // airstrike targeting no longer needed — G fires instantly
+  airstrikeTargetCircle.visible = false;
+  airstrikeRing.visible = false;
+  airstrikeCrossV.visible = false;
+  airstrikeCrossH.visible = false;
 }
 
 // ---- Abilities ----
+function resetAbilityCooldowns(){
+  // clear leftover cooldowns on respawn / restart (clock keeps running across deaths)
+  state.magnetCdEnd=0; state.airstrikeCdEnd=0;
+}
+// flying snow particles for magnet effect
+let magnetParticles = []; // {mesh, vel, life}
+
 function tryMagnet(){
   if(!upgrades.magnet.level) return;
-  if(state.ammo >= upgrades.capacity.value()) return;
   const now = clock.getElapsedTime();
   if(now < state.magnetCdEnd) return;
   const range = upgrades.magnetRange.value();
   const cap = upgrades.capacity.value();
-  let collected = 0;
-  // find all stacks within range, sort by distance, collect until cap
+  // find all stacks within range (only pull snow while ammo isn't full)
   const nearby = [];
   for(const s of snowStacks.values()){
     const dx=s.x-player.pos.x, dz=s.z-player.pos.z;
@@ -1442,19 +1528,76 @@ function tryMagnet(){
     if(d2 < range*range) nearby.push({s, d2});
   }
   nearby.sort((a,b)=>a.d2-b.d2);
-  for(const item of nearby){
-    if(state.ammo >= cap) break;
-    const s = item.s;
-    // poof + collect one layer
-    const pos = s.mesh ? s.mesh.position.clone() : new THREE.Vector3(s.x, 0.5, s.z);
-    spawnPoof(pos, 6);
-    popLayerFromStack(s);
-    state.ammo++;
-    collected++;
+  let launched = 0;
+  if(state.ammo < cap){
+    for(const item of nearby){
+      if(state.ammo + launched >= cap) break;
+      const s = item.s;
+      // pop a layer and launch a flying particle toward the player
+      const startPos = s.mesh ? s.mesh.position.clone() : new THREE.Vector3(s.x, 0.5, s.z);
+      popLayerFromStack(s);
+      const m = new THREE.Mesh(SNOW_MOUND_GEO, SNOW_MOUND_MAT);
+      m.position.copy(startPos);
+      m.scale.setScalar(0.5);
+      m.castShadow = false;
+      scene.add(m);
+      magnetParticles.push({ mesh:m, life:0, collected:false });
+      launched++;
+    }
   }
-  if(collected > 0){
+  // flying snowballs in range dash toward the player (catch incoming shots)
+  let caught = 0;
+  for(const p of projectiles){
+    if(p.magnetized) continue;
+    const dx=p.mesh.position.x-player.pos.x, dy=p.mesh.position.y-player.pos.y, dz=p.mesh.position.z-player.pos.z;
+    if(dx*dx+dy*dy+dz*dz < range*range){
+      p.magnetized = true;
+      p.magnetSpeed = 20;
+      spawnPoof(p.mesh.position.clone(), 3);
+      // MP: tell the thrower their ball was caught so their client won't register a hit on us
+      if(gameMode==='mp' && p.ballId && ws && ws.readyState===1) sendWS({type:'magnetCatch', ownerId:p.ownerId, ballId:p.ballId});
+      caught++;
+    }
+  }
+  if(launched > 0 || caught > 0){
     state.magnetCdEnd = now + upgrades.magnetCd.value();
     updateHUD();
+  }
+}
+
+function updateMagnetParticles(dt){
+  const cap = upgrades.capacity.value();
+  for(let i=magnetParticles.length-1; i>=0; i--){
+    const p = magnetParticles[i];
+    p.life += dt;
+    // move toward player
+    const target = new THREE.Vector3(player.pos.x, player.pos.y - 0.5, player.pos.z);
+    const dir = new THREE.Vector3().subVectors(target, p.mesh.position);
+    const dist = dir.length();
+    if(dist < 0.8 && !p.collected){
+      // reached player — collect
+      p.collected = true;
+      if(state.ammo < cap){
+        state.ammo++;
+        updateHUD();
+        spawnPoof(p.mesh.position.clone(), 4);
+      }
+      scene.remove(p.mesh);
+      magnetParticles.splice(i, 1);
+      continue;
+    }
+    // dash toward player — fast acceleration so it feels like a pull
+    dir.normalize();
+    const speed = 40 + p.life * 40;
+    p.mesh.position.addScaledVector(dir, Math.min(speed * dt, dist));
+    // spin
+    p.mesh.rotation.x += dt*8;
+    p.mesh.rotation.y += dt*6;
+    // expire after 3s if stuck
+    if(p.life > 3){
+      scene.remove(p.mesh);
+      magnetParticles.splice(i, 1);
+    }
   }
 }
 
@@ -1465,39 +1608,33 @@ function tryAirstrike(){
   if(now < state.airstrikeCdEnd) return;
   const count = state.ammo;
   state.airstrikeCdEnd = now + upgrades.airstrikeCd.value();
-  // target: where player is looking (raycast to ground)
-  const camDir = new THREE.Vector3();
-  camera.getWorldDirection(camDir);
-  // find ground intersection
-  let targetY = 0;
-  const t = -camera.position.y / camDir.y;
-  const target = camera.position.clone().addScaledVector(camDir, Math.max(5, Math.min(50, t)));
-  target.y = 0;
+  // launch all snowballs at once in the direction the player is looking
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const start = camera.position.clone().addScaledVector(dir, 0.6);
+  start.y -= 0.2;
+  const speed = upgrades.throwSpeed.value();
   state.ammo = 0;
   updateHUD();
-  // after 1 second, drop snowballs at target
-  setTimeout(()=>{
-    if(state.gameOver) return;
-    const dmg = upgrades.damage.value();
-    for(let i = 0; i < count; i++){
-      // stagger the drops slightly
-      setTimeout(()=>{
-        if(state.gameOver) return;
-        const offset = new THREE.Vector3((Math.random()-0.5)*8, 0, (Math.random()-0.5)*8);
-        const dropPos = target.clone().add(offset);
-        dropPos.y = 25 + Math.random()*5;
-        const mesh = new THREE.Mesh(AIRSTRIKE_GEO, PROJECTILE_MAT);
-        mesh.castShadow = true;
-        mesh.position.copy(dropPos);
-        scene.add(mesh);
-        // velocity straight down with slight spread
-        const vel = new THREE.Vector3((Math.random()-0.5)*2, -5, (Math.random()-0.5)*2);
-        projectiles.push({mesh, vel, from:'player', life:0, radius:0.6, ownerId:myPlayerId, airstrike:true});
-      }, i * 60);
-    }
-    // visual marker at target
-    spawnPoof(target.clone().setY(1), 20);
-  }, 1000);
+  for(let i = 0; i < count; i++){
+    // spread each snowball slightly for a shotgun effect (player-chosen via slider in shop)
+    const spread = Math.min(0.6, Math.max(0.01, state.launchSpread||0.15));
+    const v = dir.clone();
+    v.x += (Math.random()-0.5) * spread;
+    v.y += (Math.random()-0.5) * spread;
+    v.z += (Math.random()-0.5) * spread;
+    v.normalize().multiplyScalar(speed);
+    const mesh = new THREE.Mesh(PROJECTILE_GEO, PROJECTILE_MAT);
+    mesh.castShadow = true;
+    mesh.position.copy(start);
+    // small offset so they don't overlap perfectly
+    mesh.position.x += (Math.random()-0.5) * 0.3;
+    mesh.position.y += (Math.random()-0.5) * 0.3;
+    mesh.position.z += (Math.random()-0.5) * 0.3;
+    scene.add(mesh);
+    projectiles.push({mesh, vel:v, from:'player', life:0, radius:0.25, ownerId:myPlayerId, snowLaunch:true});
+  }
+  spawnPoof(start.clone(), 16);
 }
 
 function updateAbilityHUD(){
@@ -1745,8 +1882,13 @@ function updateMpSnowmen(dt){
   }
 }
 function throwMpSnowball(m,targetPos){
+  // small chance to target a friendly snowman instead of the nearest player
+  const sv=new THREE.Vector3(m.pos[0],m.pos[1],m.pos[2]);
+  const allies=friendlySnowmen.filter(f=>!f.frozen&&f.spawning<=0&&f.pos.distanceTo(sv)<26);
+  let aim=targetPos;
+  if(allies.length&&Math.random()<0.2){ aim=allies[Math.floor(Math.random()*allies.length)].pos.clone(); aim.y+=1.4; }
   const origin={x:m.pos[0],y:2.95,z:m.pos[2]};
-  const dir=new THREE.Vector3(targetPos.x-origin.x,targetPos.y-origin.y,targetPos.z-origin.z).normalize();
+  const dir=new THREE.Vector3(aim.x-origin.x,aim.y-origin.y,aim.z-origin.z).normalize();
   const mesh=new THREE.Mesh(PROJECTILE_GEO,PROJECTILE_MAT);mesh.castShadow=true;mesh.position.set(origin.x,origin.y,origin.z);scene.add(mesh);
   projectiles.push({mesh,vel:dir.multiplyScalar(24),from:'snowman',life:0,radius:0.25});
 }
@@ -1804,6 +1946,8 @@ function startSinglePlayer(diff){
   spawnSnowmen(d.snowmen, d.snowmanSpeed);
   player.pos.set(0,1.7,10);player.vel.set(0,0,0);player.yaw=Math.PI;player.pitch=0;player.feetY=0;player.vy=0;player.onGround=true;
   state.started=true;state.health=upgrades.maxHealth.value();state.ammo=upgrades.startAmmo.value();state.score=0;state.hits=0;state.gameOver=false;
+  state.paused=false; $('pause-screen').style.display='none';
+  resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
   renderer.domElement.requestPointerLock();
 }
@@ -1885,7 +2029,14 @@ function handleMPMsg(m){
       mesh.position.set(m.pos[0],m.pos[1],m.pos[2]);scene.add(mesh);
       // survival: infected flag comes from the relay
       const fromInfected = mpConfig.mode==='survival' && m.infected;
-      projectiles.push({mesh,vel:new THREE.Vector3(m.vel[0],m.vel[1],m.vel[2]),from:'snowman',life:0,radius:0.25,ownerId:m.from,infected:fromInfected});
+      projectiles.push({mesh,vel:new THREE.Vector3(m.vel[0],m.vel[1],m.vel[2]),from:'snowman',life:0,radius:0.25,ownerId:m.from,infected:fromInfected,ballId:m.ballId});
+      break;
+    }
+    case 'magnetCatch': {
+      // one of my snowballs was caught by an enemy magnet — remove it so it can't register a hit
+      for(let i=projectiles.length-1;i>=0;i--){
+        if(projectiles[i].ballId===m.ballId){ spawnPoof(projectiles[i].mesh.position.clone(),8); scene.remove(projectiles[i].mesh); projectiles.splice(i,1); }
+      }
       break;
     }
     case 'damage': {
@@ -2061,6 +2212,8 @@ function onMpDeath(){
 }
 function onMpRespawn(asInfected){
   state.mpAlive=true;mpDead=false;state.health=upgrades.maxHealth.value();state.ammo=upgrades.startAmmo.value();
+  state.paused=false; $('pause-screen').style.display='none';
+  resetAbilityCooldowns();
   if(asInfected!==undefined) mpInfected=asInfected;
   player.pos.set((Math.random()*2-1)*20,1.7,(Math.random()*2-1)*20);player.vel.set(0,0,0);player.feetY=0;player.vy=0;
   $('respawn-overlay').style.display='none';
@@ -2101,6 +2254,7 @@ function showWinScreen(m){
 // ---- Death (SP) ----
 function spGameOver(){
   state.gameOver=true; document.exitPointerLock();
+  state.paused=false; $('pause-screen').style.display='none';
   state.money+=state.score;
   $('death-title').textContent='YOU GOT FROZEN';
   $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Hits: <b>'+state.hits+'</b>';
@@ -2111,9 +2265,26 @@ function spGameOver(){
   $('death-buttons').appendChild(bHome);$('death-buttons').appendChild(bUp);$('death-buttons').appendChild(bAgain);
   showScreen('death-screen');
 }
+// ---- Pause ----
+function togglePause(){
+  if(!state.started||state.gameOver||mpDead) return;
+  if(state.paused){
+    state.paused=false;
+    $('pause-screen').style.display='none';
+    renderer.domElement.requestPointerLock();
+  } else {
+    state.paused=true;
+    document.exitPointerLock();
+    for(const k in keys){ keys[k]=false; } // clear held keys so movement doesn't stick
+    $('pause-sub').textContent = gameMode==='mp' ? 'Your controls are paused — but the battle continues online!' : 'The snowmen will wait. Take your time.';
+    $('pause-screen').style.display='flex';
+  }
+}
 function goHome(){
   // reset everything
   state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;
+  state.paused=false; $('pause-screen').style.display='none';
+  resetAbilityCooldowns();
   for(const id of remotePlayers.keys()){const rp=remotePlayers.get(id);scene.remove(rp.group);}remotePlayers.clear();
   if(ws){ws.close();ws=null;}
   showScreen('home-screen');
@@ -2183,6 +2354,15 @@ function renderUpgrades(){
     card.innerHTML=`<div class="up-name">${u.name}</div><div class="up-level">${ls} <span style="letter-spacing:2px">${dots}</span></div><div class="up-value">${u.display()}</div><div class="up-next">${ns}</div><button class="buy-btn" data-key="${key}" ${can?'':'disabled'}>${maxed?'MAX':'Buy · '+cost}</button>`;
     c.appendChild(card);
   }
+  // Launch Spread slider card — appears once Snow Launch is owned
+  if(upgrades.airstrike.level){
+    const spreadWord=()=>state.launchSpread<0.1?'Tight':state.launchSpread<0.3?'Medium':'Wide';
+    const card=document.createElement('div');card.className='upgrade-card';
+    card.innerHTML=`<div class="up-name">Launch Spread</div><div class="up-level">adjust freely</div><div class="up-value" id="ls-val">${state.launchSpread.toFixed(2)} — ${spreadWord()}</div><input type="range" id="ls-slider" min="0.01" max="0.60" step="0.01" value="${state.launchSpread}" style="width:88%; accent-color:#4dff8a; margin:10px 0 6px; cursor:pointer;"><div class="up-next">&#9664; tight &nbsp;&#183;&nbsp; wide &#9654;</div>`;
+    c.appendChild(card);
+    const sl=card.querySelector('#ls-slider');
+    sl.oninput=()=>{ state.launchSpread=parseFloat(sl.value); card.querySelector('#ls-val').textContent=state.launchSpread.toFixed(2)+' — '+spreadWord(); };
+  }
   $('upgrade-money').textContent=state.money;
   c.querySelectorAll('.buy-btn').forEach(b=>{if(!b.disabled)b.onclick=()=>{const u=upgrades[b.dataset.key];if(u.level>=u.max)return;const cost=upgradeCost(u);if(state.money<cost)return;state.money-=cost;u.level++;renderUpgrades();};});
 }
@@ -2214,6 +2394,7 @@ function onMpDeathLocal(){
   // died from snowman in MP — tell server we died (no killer). For simplicity, just do respawn locally.
   if(mpDead)return;
   state.mpAlive=false;mpDead=true;state.deaths++;
+  state.paused=false; $('pause-screen').style.display='none';
   $('respawn-overlay').style.display='block';mpRespawnAt=Date.now()+5000;
   setTimeout(()=>{ if(mpDead) showUpgradeShop(true); },300);
   // auto-respawn after 5s
@@ -2222,13 +2403,16 @@ function onMpDeathLocal(){
 
 // ---- Input ----
 function setupInput(){
-  // Q/G show previews while held; C confirms wall/airstrike. F fires magnet instantly.
-  addEventListener('keydown',e=>{keys[e.code]=true;
+  // Q shows wall preview while held; C confirms wall. F fires magnet. G fires snow launch.
+  addEventListener('keydown',e=>{
+    if(e.code==='Escape'&&state.started&&!state.gameOver&&!mpDead){ togglePause(); return; }
+    if(state.paused) return; // ignore game input while paused
+    keys[e.code]=true;
     if(e.code==='KeyE')tryGrabSnow();
     if(e.code==='KeyF'&&state.started&&!state.gameOver&&!mpDead)tryMagnet();
+    if(e.code==='KeyG'&&state.started&&!state.gameOver&&!mpDead)tryAirstrike();
     if(e.code==='KeyC'&&state.started&&!state.gameOver&&!mpDead){
       if(keys['KeyQ']){tryBuildWall();}
-      else if(keys['KeyG']){tryAirstrike();}
     }
     if(e.code==='Space'&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;e.preventDefault();}});
   addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -2237,13 +2421,13 @@ function setupInput(){
   document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===cv;});
   document.addEventListener('mousemove',e=>{if(!mouseLocked||state.gameOver||mpDead)return;const s=0.0022;player.yaw-=e.movementX*s;player.pitch-=e.movementY*s;player.pitch=Math.max(-Math.PI/2+0.05,Math.min(Math.PI/2-0.05,player.pitch));});
   cv.addEventListener('mousedown',e=>{
-    if(!state.started||state.gameOver)return;
+    if(!state.started||state.gameOver||state.paused)return;
     if(!mouseLocked){cv.requestPointerLock();return;}
     if(mpDead)return;
     if(e.button===0){
       keys._lmb=true;
-      // don't throw if aiming wall/airstrike (Q/G held)
-      if(keys['KeyQ']||keys['KeyG'])return;
+      // don't throw if aiming wall (Q held)
+      if(keys['KeyQ'])return;
       throwSnowballFromPlayer();
     } else if(e.button===2){keys._rmb=true;tryGrabSnow();}
   });
@@ -2255,6 +2439,9 @@ function setupInput(){
   $('btn-multiplayer').onclick=()=>{$('setup-title').textContent='MULTIPLAYER';$('setup-sub').textContent='Create or join a room';$('sp-setup').style.display='none';$('mp-setup').style.display='block';showScreen('setup-screen');};
   $('setup-back').onclick=()=>showScreen('home-screen');
   document.querySelectorAll('.diff-btn').forEach(b=>b.onclick=()=>startSinglePlayer(b.dataset.diff));
+  $('pause-resume').onclick=()=>{ if(state.paused) togglePause(); };
+  $('pause-home').onclick=()=>{ state.paused=false; $('pause-screen').style.display='none'; goHome(); };
+  $('pause-btn').onclick=()=>togglePause();
   $('mp-create').onclick=()=>{
     const name=$('mp-name').value||'Host';const mode='ffa';const kt=10;const bots1=0;const bots2=0;
     mpCreateRoom(name,mode,kt,bots1,bots2);
@@ -2381,22 +2568,25 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
   if(state.started&&!state.gameOver){
-    if(gameMode==='sp'||(gameMode==='mp'&&state.mpAlive)) updatePlayer(dt);
-    if(gameMode==='sp') updateSnowmen(dt);
-    if(gameMode==='sp') updateFriendlySnowmen(dt);
-    if(gameMode==='sp') updateSnowmanHealthScale(dt);
-    if(gameMode==='mp'&&isHost) updateMpSnowmen(dt);
-    if(gameMode==='mp') updateMpSnowmenSpawnAnim(dt);
-    updateProjectiles(dt);
-    updateParticles(dt);
-    updateSnowRegen(dt);
-    updateBuild(dt);
-    updateGrabIndicator();
-    updateHighlights();
-    updateAbilityHUD();
-    // auto-fire / auto-grab while holding mouse buttons (but not while aiming abilities)
-    if(keys._lmb && !mpDead && state.started && !state.gameOver && !keys['KeyQ'] && !keys['KeyG']) throwSnowballFromPlayer();
-    if(keys._rmb && !mpDead && state.started && !state.gameOver) tryGrabSnow();
+    if(!state.paused){
+      if(gameMode==='sp'||(gameMode==='mp'&&state.mpAlive)) updatePlayer(dt);
+      if(gameMode==='sp') updateSnowmen(dt);
+      if(gameMode==='sp') updateFriendlySnowmen(dt);
+      if(gameMode==='sp') updateSnowmanHealthScale(dt);
+      if(gameMode==='mp'&&isHost) updateMpSnowmen(dt);
+      if(gameMode==='mp') updateMpSnowmenSpawnAnim(dt);
+      updateProjectiles(dt);
+      updateParticles(dt);
+      updateMagnetParticles(dt);
+      updateSnowRegen(dt);
+      updateBuild(dt);
+      updateGrabIndicator();
+      updateHighlights();
+      updateAbilityHUD();
+      // auto-fire / auto-grab while holding mouse buttons (but not while aiming abilities)
+      if(keys._lmb && !mpDead && state.started && !state.gameOver && !keys['KeyQ']) throwSnowballFromPlayer();
+      if(keys._rmb && !mpDead && state.started && !state.gameOver) tryGrabSnow();
+    }
     if(gameMode==='mp'){ updateRemotePlayers(dt); broadcastMpState(); updateScoreboard();
       // respawn timer display
       if(mpDead){const r=Math.max(0,Math.ceil((mpRespawnAt-Date.now())/1000));$('respawn-timer').textContent=r;}
