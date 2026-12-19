@@ -149,10 +149,15 @@
         <label>Your Name</label>
         <input class="text-in" id="mp-name" maxlength="14" placeholder="Player">
       </div>
-      <div class="row" style="margin-bottom:16px;">
+      <div class="row" style="margin-bottom:10px;">
         <button class="btn green small" id="mp-create">CREATE ROOM</button>
         <button class="btn small" id="mp-join-show">JOIN ROOM</button>
       </div>
+      <div style="display:flex;gap:14px;align-items:center;font-size:13px;margin-bottom:4px;">
+        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="server" checked> Server room</label>
+        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="p2p"> Direct P2P <span style="opacity:.6;">(no server)</span></label>
+      </div>
+      <div style="font-size:11px;opacity:.6;margin-bottom:12px;">Direct P2P: the room runs inside the host's browser — works from any site or opened file. The host tab must stay open.</div>
       <div id="join-box" style="display:none;">
         <label>Room Code</label>
         <input class="text-in" id="mp-roomid" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase;">
@@ -288,6 +293,7 @@
 
 <canvas id="game-canvas"></canvas>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -996,7 +1002,7 @@ function throwSnowballFromPlayer(){
   const ballId = gameMode==='mp' ? myPlayerId+'-'+(++mpBallSeq) : null;
   projectiles.push({mesh,vel:dir.clone().multiplyScalar(speed),from:'player',life:0,radius:0.25,ownerId:myPlayerId,infected:isInf,ballId});
   // MP: relay snowball
-  if(gameMode==='mp'&&ws&&ws.readyState===1){
+  if(gameMode==='mp'&&mpOnline()){
     sendWS({type:'snowball',ballId,pos:[start.x,start.y,start.z],vel:[dir.x*speed,dir.y*speed,dir.z*speed],infected:isInf});
   }
 }
@@ -1164,7 +1170,7 @@ function updateBuild(dt){
     // push any snowmen stuck inside the wall away so they don't get trapped
     pushSnowmenOutOfWall(wall);
     // MP: tell others about the wall
-    if(gameMode==='mp'&&ws&&ws.readyState===1){
+    if(gameMode==='mp'&&mpOnline()){
       sendWS({type:'wall',pos:[wall.pos.x,wall.pos.y,wall.pos.z],yaw:wall.yaw});
     }
     buildState = null;
@@ -1190,7 +1196,7 @@ function damageWall(w, dmg, silent){
   // update health bar
   updateWallHealthBar(w);
   // MP: relay wall hit so others see damage (unless this came from a remote hit)
-  if(!silent && gameMode==='mp'&&ws&&ws.readyState===1){
+  if(!silent && gameMode==='mp'&&mpOnline()){
     sendWS({type:'wallHit',pos:[w.pos.x,w.pos.y,w.pos.z]});
   }
   if(w.health <= 0) destroyWall(w, silent);
@@ -1288,7 +1294,7 @@ function destroyWall(w, silent){
     addSnowPile(w.pos.x + Math.cos(a) * r, w.pos.z + Math.sin(a) * r, 1);
   }
   // MP: tell others the wall is destroyed (unless this came from a remote destroy)
-  if(!silent && gameMode==='mp'&&ws&&ws.readyState===1){
+  if(!silent && gameMode==='mp'&&mpOnline()){
     sendWS({type:'wallDestroy',pos:[w.pos.x,w.pos.y,w.pos.z]});
   }
   const i = walls.indexOf(w);
@@ -1556,7 +1562,7 @@ function tryMagnet(){
       p.magnetSpeed = 20;
       spawnPoof(p.mesh.position.clone(), 3);
       // MP: tell the thrower their ball was caught so their client won't register a hit on us
-      if(gameMode==='mp' && p.ballId && ws && ws.readyState===1) sendWS({type:'magnetCatch', ownerId:p.ownerId, ballId:p.ballId});
+      if(gameMode==='mp' && p.ballId && mpOnline()) sendWS({type:'magnetCatch', ownerId:p.ownerId, ballId:p.ballId});
       caught++;
     }
   }
@@ -1976,15 +1982,30 @@ function clearWorld(){
 }
 
 // ---- MP networking ----
-function sendWS(obj){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(obj)); }
+function mpOnline(){ return (ws&&ws.readyState===1)||(p2pHostConn&&p2pHostConn.open)||!!p2pRoom; }
+function sendWS(obj){
+  if(p2pRoom){ const rec=p2pRoom.players.get(myPlayerId); if(rec) p2pHandleHost(rec,obj); return; }   // P2P host: I am the server
+  if(p2pHostConn&&p2pHostConn.open){ p2pHostConn.send(obj); return; }                                  // P2P guest: pipe to host
+  if(ws&&ws.readyState===1) ws.send(JSON.stringify(obj));
+}
 let mpPendingAction = null;   // create/join action; re-runs on every (re)connect until the game starts
 function mpConnStatus(msg,color){
   const el=$('mp-conn'); if(el){ el.textContent=msg||''; el.style.color=color||'#9fb8d8'; }
 }
+function mpWsUrl(){
+  // Optional override: add ?ws=your-server to the page URL (e.g. ?ws=wss://my-game.up.railway.app)
+  const q = new URLSearchParams(location.search).get('ws');
+  if(q){
+    if(/^wss?:\/\//i.test(q)) return q;
+    return (location.protocol==='https:'?'wss://':'ws://')+q;
+  }
+  // default: same host that served this page (preview sandbox / local server)
+  const proto = location.protocol==='https:'?'wss:':'ws:';
+  return proto+'//'+location.host;
+}
 function mpConnect(){
   mpConnStatus('Connecting to server…','#ffd76b');
-  const proto = location.protocol==='https:'?'wss:':'ws:';
-  ws = new WebSocket(proto+'//'+location.host);
+  ws = new WebSocket(mpWsUrl());
   ws.onopen = ()=>{
     mpConnStatus('');
     if(mpPendingAction && mpState==='lobby'){ const f=mpPendingAction; f(); }
@@ -2008,6 +2029,230 @@ function mpJoinRoom(name,roomId){
   mpPendingAction = ()=>{ isHost=false; sendWS({type:'join',name,roomId}); };
   mpConnect();
 }
+
+// ==== P2P DIRECT MP START ==== (no server: the host's browser runs the room)
+let p2pPeer=null;          // my PeerJS peer
+let p2pHostConn=null;      // guest only: data connection to the host
+let p2pRoom=null;          // host only: the virtual room
+let p2pSurvivalTimer=null;
+function p2pGenCode(){ const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
+function p2pRosterList(room){ return [...room.players.values()].map(p=>({id:p.id,name:p.name,kills:p.kills,deaths:p.deaths,team:p.team,isHost:p.id===room.hostId,alive:p.alive,isInfected:p.isInfected||false})); }
+function p2pSendTo(p,obj){ if(p.conn===null){ handleMPMsg(obj); } else if(p.conn.open){ try{ p.conn.send(obj); }catch(e){} } }
+function p2pBroadcast(room,obj,except){ for(const p of room.players.values()){ if(p===except) continue; p2pSendTo(p,obj); } }
+function p2pSendRoster(room){ p2pBroadcast(room,{type:'roster',players:p2pRosterList(room)}); }
+function p2pFindByConn(conn){ if(!p2pRoom) return null; for(const p of p2pRoom.players.values()) if(p.conn===conn) return p; return null; }
+function p2pTeardown(clearRoom){
+  if(p2pSurvivalTimer){ clearInterval(p2pSurvivalTimer); p2pSurvivalTimer=null; }
+  if(p2pHostConn){ try{ p2pHostConn.close(); }catch(e){} p2pHostConn=null; }
+  if(p2pPeer){ try{ p2pPeer.destroy(); }catch(e){} p2pPeer=null; }
+  if(clearRoom) p2pRoom=null;
+}
+function p2pCreate(name,mode,kt,bots1,bots2){
+  if(!window.Peer){ mpConnStatus('P2P library failed to load — check your internet','#ff6b6b'); return; }
+  p2pTeardown(true);
+  gameMode='mp'; isHost=true; mpState='lobby';
+  mpConnStatus('Direct mode: starting host…','#ffd76b');
+  const code=p2pGenCode();
+  const peer=new Peer('sbs-'+code);
+  p2pPeer=peer;
+  peer.on('open',()=>{
+    p2pRoom={ id:code, hostId:'HOST', mode:mode||'ffa', killTarget:kt||10,
+              snowmenCount:(bots1||0)+(bots2||0), botsTeam1:bots1||0, botsTeam2:bots2||0,
+              state:'lobby', players:new Map(), snowVolley:null,
+              patientZeroId:null, survivalStart:0, survivalDuration:180000, lastTimerBroadcast:0 };
+    p2pRoom.players.set('HOST',{ id:'HOST', name:name||'Host', conn:null, kills:0, deaths:0, team:0,
+                                 alive:true, respawnAt:0, health:100, ammo:0, isInfected:false, pos:[0,1.7,10], yaw:0 });
+    myPlayerId='HOST'; roomId=code;
+    handleMPMsg({type:'joined',roomId:code,playerId:'HOST',isHost:true,mode:p2pRoom.mode,killTarget:p2pRoom.killTarget,
+                 snowmenCount:p2pRoom.snowmenCount,botsTeam1:p2pRoom.botsTeam1,botsTeam2:p2pRoom.botsTeam2});
+  });
+  peer.on('connection',conn=>{
+    conn.on('data',m=>{
+      if(!m) return;
+      if(m.type==='join'){ p2pGuestJoin(conn,m); return; }
+      const rec=p2pFindByConn(conn); if(rec) p2pHandleHost(rec,m);
+    });
+    conn.on('close',()=>{ p2pGuestLeft(conn); });
+  });
+  peer.on('error',e=>{
+    if(e&&e.type==='unavailable-id'){ try{ p2pPeer.destroy(); }catch(err){} p2pPeer=null; p2pCreate(name,mode,kt,bots1,bots2); }
+    else mpConnStatus('Direct mode error: '+(e&&e.type||e),'#ff6b6b');
+  });
+}
+function p2pGuestJoin(conn,m){
+  const room=p2pRoom; if(!room){ try{ conn.send({type:'error',message:'Room closed'}); }catch(e){} return; }
+  if(room.state!=='lobby'){ try{ conn.send({type:'error',message:'Game in progress'}); }catch(e){} return; }
+  const pid='P'+p2pGenCode();
+  const rec={ id:pid, name:(m.name||'Player').substring(0,14), conn, kills:0, deaths:0, team:0,
+              alive:true, respawnAt:0, health:100, ammo:0, isInfected:false, pos:[0,1.7,10], yaw:0 };
+  room.players.set(pid,rec);
+  p2pSendTo(rec,{type:'joined',roomId:room.id,playerId:pid,isHost:false,mode:room.mode,killTarget:room.killTarget,
+                 snowmenCount:room.snowmenCount,botsTeam1:room.botsTeam1,botsTeam2:room.botsTeam2});
+  p2pSendRoster(room);
+}
+function p2pGuestLeft(conn){
+  const room=p2pRoom; if(!room) return;
+  const rec=p2pFindByConn(conn); if(!rec) return;
+  room.players.delete(rec.id);
+  if(room.players.size===0){ p2pTeardown(true); return; }
+  if(room.hostId===rec.id) room.hostId=[...room.players.keys()][0];
+  p2pBroadcast(room,{type:'leave',id:rec.id});
+  p2pSendRoster(room);
+}
+function p2pJoin(name,code){
+  if(!window.Peer){ mpConnStatus('P2P library failed to load — check your internet','#ff6b6b'); return; }
+  p2pTeardown(true);
+  gameMode='mp'; isHost=false; mpState='lobby';
+  mpConnStatus('Direct mode: connecting to '+code+'…','#ffd76b');
+  const peer=new Peer();
+  p2pPeer=peer;
+  peer.on('open',()=>{
+    const conn=peer.connect('sbs-'+code,{reliable:true,serialization:'json'});
+    p2pHostConn=conn;
+    conn.on('open',()=>{ try{ conn.send({type:'join',name}); }catch(e){} mpConnStatus(''); });
+    conn.on('data',m=>{ if(m) handleMPMsg(m); });
+    conn.on('close',()=>{ p2pHostConn=null; if(gameMode==='mp'&&mpState!=='ended') mpConnStatus('Direct connection lost — rejoin with the room code','#ff6b6b'); });
+  });
+  peer.on('error',e=>{
+    if(e&&e.type==='peer-unavailable') mpConnStatus('Room not found: '+code,'#ff6b6b');
+    else mpConnStatus('Direct mode error: '+(e&&e.type||e),'#ff6b6b');
+  });
+}
+function p2pHandleHost(me,m){
+  const room=p2pRoom; if(!room) return;
+  switch(m.type){
+    case 'join': break;
+    case 'config': case 'setConfig': {
+      if(me.id!==room.hostId) return;
+      room.mode=m.mode; room.killTarget=m.killTarget;
+      if(m.botsTeam1!==undefined) room.botsTeam1=m.botsTeam1;
+      if(m.botsTeam2!==undefined) room.botsTeam2=m.botsTeam2;
+      room.snowmenCount=(room.botsTeam1||0)+(room.botsTeam2||0);
+      p2pBroadcast(room,{type:'config',mode:room.mode,killTarget:room.killTarget,snowmenCount:room.snowmenCount,botsTeam1:room.botsTeam1,botsTeam2:room.botsTeam2});
+      p2pSendRoster(room);
+      break;
+    }
+    case 'setTeam': case 'team': me.team=m.team; p2pSendRoster(room); break;
+    case 'start': {
+      if(me.id!==room.hostId) return;
+      room.state='playing';
+      if(room.mode==='teams'){
+        for(const p of room.players.values()){
+          if(p.team===0){ let c1=0,c2=0; for(const pp of room.players.values()){ if(pp.team===1)c1++; else if(pp.team===2)c2++; } p.team=c1<=c2?1:2; }
+        }
+      }
+      if(room.mode==='survival'){
+        const ids=[...room.players.keys()];
+        room.patientZeroId=ids[Math.floor(Math.random()*ids.length)];
+        room.survivalStart=Date.now(); room.survivalDuration=180000; room.lastTimerBroadcast=0;
+        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; p.isInfected=(p.id===room.patientZeroId); }
+        p2pBroadcast(room,{type:'start',patientZeroId:room.patientZeroId});
+        p2pSendRoster(room);
+        if(p2pSurvivalTimer) clearInterval(p2pSurvivalTimer);
+        p2pSurvivalTimer=setInterval(()=>{ if(p2pRoom&&p2pRoom.state==='playing'&&p2pRoom.mode==='survival') p2pCheckSurvivalWin(p2pRoom); },1000);
+      } else {
+        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; }
+        p2pBroadcast(room,{type:'start'});
+        p2pSendRoster(room);
+      }
+      break;
+    }
+    case 'returnLobby': {
+      if(me.id!==room.hostId) return;
+      room.state='lobby';
+      for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.isInfected=false; }
+      p2pBroadcast(room,{type:'returnLobby'});
+      p2pSendRoster(room);
+      break;
+    }
+    case 'state': case 'pstate': {
+      me.pos=m.pos; me.yaw=m.yaw; me.alive=m.alive!==undefined?m.alive:true;
+      p2pBroadcast(room,{type:'pstate',id:me.id,pos:m.pos,yaw:m.yaw,alive:me.alive},me);
+      break;
+    }
+    case 'snowball': {
+      p2pBroadcast(room,{type:'snowball',from:me.id,pos:m.pos,vel:m.vel,infected:room.mode==='survival'&&me.isInfected,ballId:m.ballId||null},me);
+      break;
+    }
+    case 'magnetCatch': {
+      const owner=m.ownerId?room.players.get(m.ownerId):null;
+      if(owner&&owner.id!==me.id) p2pSendTo(owner,{type:'magnetCatch',ballId:m.ballId,caughtBy:me.id});
+      break;
+    }
+    case 'hit': p2pHit(me,m); break;
+    case 'died': me.alive=false; p2pBroadcast(room,{type:'died',id:me.id},me); break;
+    case 'respawn': me.alive=true; me.health=100; p2pBroadcast(room,{type:'respawn',id:me.id,pos:m.pos},me); break;
+    case 'snowmanState': { if(me.id!==room.hostId) return; p2pBroadcast(room,{type:'snowmanState',snowmen:m.snowmen},me); break; }
+    case 'snowmanHit': case 'hitSnowman': p2pBroadcast(room,{type:'snowmanHit',idx:m.idx,damage:m.damage,byId:me.id}); break;
+    case 'wall': p2pBroadcast(room,{type:'wall',from:me.id,pos:m.pos,yaw:m.yaw},me); break;
+    case 'wallDestroy': p2pBroadcast(room,{type:'wallDestroy',from:me.id,pos:m.pos},me); break;
+    case 'wallHit': p2pBroadcast(room,{type:'wallHit',from:me.id,pos:m.pos}); break;
+  }
+}
+function p2pHit(me,m){
+  const room=p2pRoom; if(!room||room.state!=='playing') return;
+  const tgt=room.players.get(m.targetId);
+  if(!tgt||!tgt.alive) return;
+  if(room.mode==='survival'){
+    const attacker=m.attackerId?room.players.get(m.attackerId):me;
+    if(!attacker||!attacker.isInfected) return;
+    if(tgt.isInfected) return;
+    tgt.isInfected=true; tgt.alive=false;
+    p2pBroadcast(room,{type:'convert',victimId:tgt.id,killerId:attacker.id,killerName:attacker.name});
+    p2pSendRoster(room);
+    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; p2pBroadcast(room,{type:'respawn',id:tgt.id,asInfected:true}); } },2000);
+    p2pCheckSurvivalWin(room);
+    return;
+  }
+  if(m.snowLaunch){
+    const key=me.id+'_'+tgt.id; const now=Date.now();
+    if(!room.snowVolley||room.snowVolley.key!==key||now-room.snowVolley.start>3000){ room.snowVolley={key,start:now,maxDmg:tgt.health*0.5,dealt:0}; }
+    const remaining=room.snowVolley.maxDmg-room.snowVolley.dealt;
+    if(remaining<=0){ p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id}); return; }
+    m.damage=Math.min(m.damage||12,remaining);
+    room.snowVolley.dealt+=m.damage;
+  }
+  tgt.health-=m.damage||12;
+  if(tgt.health<=0){
+    tgt.alive=false; tgt.deaths++; me.kills++;
+    tgt.respawnAt=Date.now()+5000;
+    p2pBroadcast(room,{type:'kill',victimId:tgt.id,killerId:me.id,killerName:me.name});
+    p2pSendRoster(room);
+    p2pCheckWin(room);
+    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; p2pBroadcast(room,{type:'respawn',id:tgt.id}); } },5000);
+  } else {
+    p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id});
+  }
+}
+function p2pCheckWin(room){
+  if(room.state!=='playing') return;
+  if(room.mode==='teams'){
+    const tk={1:0,2:0};
+    for(const p of room.players.values()) tk[p.team]=(tk[p.team]||0)+p.kills;
+    for(const t of [1,2]) if(tk[t]>=room.killTarget){ p2pBroadcast(room,{type:'win',team:t}); room.state='ended'; return; }
+  } else if(room.mode==='survival'){ p2pCheckSurvivalWin(room); }
+  else {
+    for(const p of room.players.values()) if(p.kills>=room.killTarget){ p2pBroadcast(room,{type:'win',winnerId:p.id,winnerName:p.name}); room.state='ended'; return; }
+  }
+}
+function p2pCheckSurvivalWin(room){
+  if(room.state!=='playing') return;
+  const now=Date.now();
+  const remaining=Math.max(0,room.survivalDuration-(now-room.survivalStart));
+  if(!room.lastTimerBroadcast||now-room.lastTimerBroadcast>1000){
+    room.lastTimerBroadcast=now;
+    p2pBroadcast(room,{type:'survivalTimer',remaining:Math.ceil(remaining/1000)});
+  }
+  let humans=0;
+  for(const p of room.players.values()) if(!p.isInfected) humans++;
+  if(humans===0){
+    const pz=room.players.get(room.patientZeroId);
+    p2pBroadcast(room,{type:'win',winnerId:room.patientZeroId,winnerName:pz?pz.name:'Snowman',survivalResult:'snowman'});
+    room.state='ended'; return;
+  }
+  if(remaining<=0){ p2pBroadcast(room,{type:'win',survivalResult:'humans'}); room.state='ended'; return; }
+}
+// ==== P2P DIRECT MP END ====
 function handleMPMsg(m){
   switch(m.type){
     case 'joined':
@@ -2305,6 +2550,7 @@ function goHome(){
   resetAbilityCooldowns();
   for(const id of remotePlayers.keys()){const rp=remotePlayers.get(id);scene.remove(rp.group);}remotePlayers.clear();
   if(ws){ws.close();ws=null;}
+  p2pTeardown(true);
   showScreen('home-screen');
   $('hud').style.display='none';
   $('survival-timer').style.display='none';
@@ -2460,15 +2706,17 @@ function setupInput(){
   $('pause-resume').onclick=()=>{ if(state.paused) togglePause(); };
   $('pause-home').onclick=()=>{ state.paused=false; $('pause-screen').style.display='none'; goHome(); };
   $('pause-btn').onclick=()=>togglePause();
+  function mpTransportMode(){ const r=document.querySelector('input[name="mp-transport"]:checked'); return r?r.value:'server'; }
   $('mp-create').onclick=()=>{
     const name=$('mp-name').value||'Host';const mode='ffa';const kt=10;const bots1=0;const bots2=0;
-    mpCreateRoom(name,mode,kt,bots1,bots2);
+    if(mpTransportMode()==='p2p') p2pCreate(name,mode,kt,bots1,bots2); else mpCreateRoom(name,mode,kt,bots1,bots2);
   };
   $('mp-join-show').onclick=()=>{$('join-box').style.display='block';};
   $('mp-join').onclick=()=>{
     const name=$('mp-name').value||'Player';const rid=$('mp-roomid').value.toUpperCase();
     if(rid.length<5){$('join-error').textContent='Enter 5-char code';return;}
-    $('join-error').textContent='';mpJoinRoom(name,rid);
+    $('join-error').textContent='';
+    if(mpTransportMode()==='p2p') p2pJoin(name,rid); else mpJoinRoom(name,rid);
   };
   $('lobby-start').onclick=()=>{ sendWS({type:'start'}); };
   $('lobby-leave').onclick=()=>{ if(ws){ws.close();ws=null;} goHome(); };
@@ -2492,7 +2740,7 @@ function showScreen(id){
 // ---- MP state broadcast ----
 let lastStateSent=0;
 function broadcastMpState(){
-  if(gameMode!=='mp'||!ws||ws.readyState!==1)return;
+  if(gameMode!=='mp'||!mpOnline())return;
   if(clock.getElapsedTime()-lastStateSent<0.08)return;
   lastStateSent=clock.getElapsedTime();
   sendWS({type:'state',pos:[player.pos.x,player.feetY,player.pos.z],yaw:player.yaw,pitch:player.pitch,health:Math.round(state.health),ammo:state.ammo,alive:state.mpAlive});
