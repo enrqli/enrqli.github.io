@@ -7,6 +7,7 @@ const PORT = 3000;
 const HTML_PATH = path.join(__dirname, 'index.html');
 
 const server = http.createServer((req, res) => {
+  console.log(`[HTTP] ${new Date().toISOString()} ${req.url} from ${req.socket.remoteAddress}`);
   if (req.url === '/' || req.url === '/index.html') {
     try {
       const html = fs.readFileSync(HTML_PATH, 'utf8');
@@ -98,11 +99,15 @@ function checkSurvivalWin(room) {
   }
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   let me = null, room = null;
+  console.log(`[WS] connect from ${req && req.socket ? req.socket.remoteAddress : '?'} origin=${req && req.headers.origin ? req.headers.origin : '-'} host=${req && req.headers.host ? req.headers.host : '-'}`);
 
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m.type !== 'pstate' && m.type !== 'state' && m.type !== 'snowball' && m.type !== 'wallHit') {
+      console.log(`[WS] msg ${m.type}${m.roomId ? ' room=' + m.roomId : ''} from ${me ? me.name : 'unknown'}`);
+    }
 
     switch (m.type) {
       case 'create': {
@@ -323,6 +328,7 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
+    console.log(`[WS] close ${me ? me.name : 'unknown'}${room ? ' room=' + room.id : ''}`);
     if (room && me) {
       room.players.delete(me.id);
       if (room.players.size === 0) { rooms.delete(room.id); }

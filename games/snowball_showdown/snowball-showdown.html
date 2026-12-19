@@ -159,6 +159,7 @@
         <button class="btn green small" id="mp-join" style="margin-top:10px;">JOIN</button>
         <div id="join-error" style="color:#ff6b6b;font-size:13px;margin-top:8px;"></div>
       </div>
+      <div id="mp-conn" style="font-size:13px;margin-top:10px;min-height:16px;"></div>
     </div>
   </div>
   <button class="btn ghost small" id="setup-back" style="margin-top:10px;">BACK</button>
@@ -1976,20 +1977,36 @@ function clearWorld(){
 
 // ---- MP networking ----
 function sendWS(obj){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(obj)); }
+let mpPendingAction = null;   // create/join action; re-runs on every (re)connect until the game starts
+function mpConnStatus(msg,color){
+  const el=$('mp-conn'); if(el){ el.textContent=msg||''; el.style.color=color||'#9fb8d8'; }
+}
 function mpConnect(){
+  mpConnStatus('Connecting to server…','#ffd76b');
   const proto = location.protocol==='https:'?'wss:':'ws:';
   ws = new WebSocket(proto+'//'+location.host);
-  ws.onopen = ()=>{};
+  ws.onopen = ()=>{
+    mpConnStatus('');
+    if(mpPendingAction && mpState==='lobby'){ const f=mpPendingAction; f(); }
+  };
   ws.onmessage = (e)=>{ let m;try{m=JSON.parse(e.data);}catch{return;}handleMPMsg(m); };
-  ws.onclose = ()=>{ setTimeout(()=>{ if(gameMode==='mp'&&mpState!=='ended') mpConnect(); },2000); };
+  ws.onerror = ()=>{ mpConnStatus('Cannot reach the server — retrying every 2s…','#ff6b6b'); };
+  ws.onclose = ()=>{
+    if(gameMode==='mp'&&mpState!=='ended'){
+      mpConnStatus('Cannot reach the server — retrying every 2s…','#ff6b6b');
+      setTimeout(mpConnect,2000);
+    }
+  };
 }
 function mpCreateRoom(name,mode,killTarget,bots1,bots2){
-  gameMode='mp'; mpConnect();
-  ws.onopen = ()=>{ isHost=true; sendWS({type:'create',name,mode,killTarget,botsTeam1:bots1,botsTeam2:bots2}); };
+  gameMode='mp';
+  mpPendingAction = ()=>{ isHost=true; sendWS({type:'create',name,mode,killTarget,botsTeam1:bots1,botsTeam2:bots2}); };
+  mpConnect();
 }
 function mpJoinRoom(name,roomId){
-  gameMode='mp'; mpConnect();
-  ws.onopen = ()=>{ isHost=false; sendWS({type:'join',name,roomId}); };
+  gameMode='mp';
+  mpPendingAction = ()=>{ isHost=false; sendWS({type:'join',name,roomId}); };
+  mpConnect();
 }
 function handleMPMsg(m){
   switch(m.type){
@@ -2017,7 +2034,7 @@ function handleMPMsg(m){
         // mark others in roster
         for(const p of mpRoster) p.isInfected = (p.id===m.patientZeroId);
       }
-      mpState='playing'; startMpGame(); break;
+      mpState='playing'; mpPendingAction=null; startMpGame(); break;
     case 'pstate': {
       const rp=remotePlayers.get(m.id);
       if(rp){rp.pos.set(m.pos[0],m.pos[1],m.pos[2]);rp.yaw=m.yaw;rp.alive=m.alive;}
@@ -2282,7 +2299,8 @@ function togglePause(){
 }
 function goHome(){
   // reset everything
-  state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;
+  state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;mpPendingAction=null;
+  gameMode='sp';   // leave mp mode so the socket onclose doesn't start a reconnect loop on the home screen
   state.paused=false; $('pause-screen').style.display='none';
   resetAbilityCooldowns();
   for(const id of remotePlayers.keys()){const rp=remotePlayers.get(id);scene.remove(rp.group);}remotePlayers.clear();
