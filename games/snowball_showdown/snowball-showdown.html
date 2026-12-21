@@ -32,15 +32,26 @@
   label { font-size:12px; opacity:.7; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px; }
   .field { margin-bottom:16px; }
 
+  /* ===== Snowman cursor for menus ===== */
+  .snowman-cursor, .snowman-cursor * { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'28'%20height%3D'32'%20viewBox%3D'0%200%2028%2032'%3E%3Cg%20stroke%3D'%234a6f95'%20stroke-width%3D'1'%3E%3Ccircle%20cx%3D'14'%20cy%3D'22.5'%20r%3D'7.5'%20fill%3D'white'%2F%3E%3Ccircle%20cx%3D'14'%20cy%3D'11.5'%20r%3D'5.2'%20fill%3D'white'%2F%3E%3C%2Fg%3E%3Crect%20x%3D'9'%20y%3D'5.2'%20width%3D'10'%20height%3D'2'%20rx%3D'1'%20fill%3D'%23222222'%2F%3E%3Crect%20x%3D'11'%20y%3D'1.2'%20width%3D'6'%20height%3D'4.4'%20rx%3D'1'%20fill%3D'%23222222'%2F%3E%3Ccircle%20cx%3D'12.2'%20cy%3D'10.6'%20r%3D'0.85'%20fill%3D'%23111111'%2F%3E%3Ccircle%20cx%3D'15.8'%20cy%3D'10.6'%20r%3D'0.85'%20fill%3D'%23111111'%2F%3E%3Cpath%20d%3D'M14%2012.4%20L18%2013.8%20L14%2014.8%20Z'%20fill%3D'%23ff7a1a'%2F%3E%3Crect%20x%3D'10.6'%20y%3D'15.8'%20width%3D'6.8'%20height%3D'1.8'%20rx%3D'0.9'%20fill%3D'%23d33'%2F%3E%3C%2Fsvg%3E") 14 11, auto; }
+  .snowman-cursor input { cursor: text; }
+
   /* ===== Home ===== */
-  #home-screen { background:linear-gradient(160deg,#0a2a4a,#1e4d7b 50%,#4a90c2); }
+  #home-screen { background:linear-gradient(180deg,rgba(6,20,40,.12),rgba(6,20,40,0) 30%,rgba(6,20,40,.5)),url('assets/home-bg.jpg?v=5') center top/cover no-repeat; justify-content:space-between; padding-top:24px; padding-bottom:26px; }
+  #home-screen .mode-btn { background:rgba(10,28,52,.55); border-color:rgba(255,255,255,.55); backdrop-filter:blur(4px); }
+  #home-screen .home-bottom { margin-top:auto; }
+  #home-screen .home-tip { font-size:11px; opacity:.65; margin-top:8px; text-shadow:0 1px 3px rgba(0,0,0,.8); }
 
   /* ===== SP / MP setup ===== */
-  #setup-screen { background:linear-gradient(160deg,#0a2a4a,#1e4d7b 50%,#4a90c2); }
+  #setup-screen { background:linear-gradient(rgba(8,20,40,.42),rgba(8,20,40,.5)),url('assets/menu-bg.jpg?v=2') center/cover no-repeat; }
+  #setup-screen .mode-btn { background:rgba(10,28,52,.55); backdrop-filter:blur(4px); }
+  #setup-screen .panel { background:rgba(10,28,52,.55); }
+  #setup-screen h1.title, #setup-screen .subtitle { text-shadow:0 3px 14px rgba(0,15,40,.9); }
+  .config-row input[type=number] { background:rgba(0,0,0,.4); color:#fff; border:1px solid rgba(180,220,255,.3); border-radius:8px; padding:8px 12px; font-size:14px; width:90px; text-align:center; }
 
   /* ===== Lobby ===== */
   #lobby-screen { background:linear-gradient(160deg,#0a2a4a,#1e4d7b); overflow-y:auto; padding-top:40px; }
-  #lobby-screen .lobby-card { background:rgba(255,255,255,.06); border:1px solid rgba(180,220,255,.2); border-radius:16px; padding:28px; max-width:620px; width:90%; }
+  #lobby-screen .lobby-card { background:rgba(255,255,255,.06); border:1px solid rgba(180,220,255,.2); border-radius:16px; padding:28px; max-width:620px; width:90%; margin:0 auto; }
   .room-id { font-size:32px; font-weight:bold; letter-spacing:4px; color:#4dff8a; background:rgba(0,0,0,.3); padding:8px 20px; border-radius:8px; display:inline-block; margin:8px 0 16px; }
   .player-list { display:flex; flex-direction:column; gap:6px; margin:12px 0; max-height:200px; overflow-y:auto; }
   .player-row { display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,.05); padding:8px 14px; border-radius:8px; font-size:14px; }
@@ -67,6 +78,7 @@
   #ammo-panel .small { font-size:11px; opacity:.7; letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
   #hint-panel { bottom:20px; left:20px; font-size:12px; opacity:.85; padding:8px 14px; max-width:220px; line-height:1.6; }
   #score-panel { top:16px; right:16px; text-align:right; min-width:170px; }
+  #bank-line { position:relative; }
   #pause-btn { pointer-events:auto; margin-top:8px; width:100%; background:rgba(180,220,255,.12); border:1px solid rgba(180,220,255,.35); border-radius:8px; color:#fff; font-size:12px; letter-spacing:1px; padding:5px 0; cursor:pointer; font-family:inherit; }
   #pause-btn:hover { background:rgba(180,220,255,.28); }
   #score-panel .big { font-size:28px; font-weight:bold; color:#ffe27a; line-height:1; }
@@ -76,10 +88,20 @@
   #respawn-overlay .big { font-size:48px; color:#ff6b6b; text-shadow:0 0 20px rgba(255,80,80,.5); }
   #respawn-overlay .timer { font-size:72px; font-weight:bold; color:#fff; }
   #respawn-overlay .hint { font-size:14px; opacity:.7; margin-top:8px; }
-  #scoreboard { position:absolute; top:130px; right:16px; background:rgba(10,30,50,.6); border:1px solid rgba(180,220,255,.3); border-radius:10px; padding:10px 14px; font-size:13px; min-width:180px; display:none; }
-  #scoreboard h4 { font-size:11px; opacity:.6; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
-  #scoreboard .sb-row { display:flex; justify-content:space-between; padding:2px 0; }
+  /* ===== Leaderboard (centered, Tab to show) ===== */
+  #scoreboard { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(8,22,42,.88); border:1px solid rgba(180,220,255,.45); border-radius:14px; padding:18px 28px; font-size:16px; min-width:300px; display:none; z-index:60; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #scoreboard h4 { font-size:13px; opacity:.8; text-transform:uppercase; letter-spacing:2px; margin-bottom:10px; text-align:center; color:#b8e0ff; }
+  #scoreboard .sb-row { display:flex; justify-content:space-between; gap:30px; padding:4px 0; }
   #scoreboard .sb-row.me { color:#4dff8a; font-weight:bold; }
+  #spawn-shield { position:absolute; top:58%; left:50%; transform:translateX(-50%); background:rgba(30,80,160,.6); border:1px solid rgba(120,200,255,.75); padding:5px 16px; border-radius:16px; color:#dff2ff; font-size:13px; font-weight:bold; display:none; text-shadow:0 1px 4px rgba(0,0,0,.6); }
+  /* money popup */
+  .money-pop { position:absolute; right:0; top:-4px; transform:translateY(-100%); color:#4dff8a; font-weight:bold; font-size:13px; animation:moneyPop 1.4s ease-out forwards; pointer-events:none; text-shadow:0 1px 4px rgba(0,0,0,.7); white-space:nowrap; }
+  @keyframes moneyPop { 0% { opacity:0; transform:translateY(-100%) scale(.8); } 15% { opacity:1; transform:translateY(-120%) scale(1.1); } 70% { opacity:1; } 100% { opacity:0; transform:translateY(-190%) scale(1); } }
+  /* win screen final leaderboard */
+  #win-board { background:rgba(0,0,0,.35); border:1px solid rgba(180,220,255,.3); border-radius:12px; padding:12px 22px; margin-bottom:26px; min-width:300px; font-size:15px; text-align:left; }
+  #win-board .wb-row { display:flex; justify-content:space-between; gap:24px; padding:3px 0; }
+  #win-board .wb-row.me { color:#4dff8a; font-weight:bold; }
+  #win-board .wb-name { flex:1; }
   #hit-flash { position:fixed; inset:0; pointer-events:none; z-index:40; background:radial-gradient(ellipse at center,transparent 40%,rgba(255,0,0,.5) 100%); opacity:0; transition:opacity .1s; }
 
   /* ===== Death screen ===== */
@@ -116,23 +138,25 @@
 <body>
 
 <!-- ===== HOME ===== -->
-<div id="home-screen" class="screen flex">
-  <h1 class="title">SNOWBALL SHOWDOWN</h1>
-  <div class="subtitle">Grab snow. Pelt enemies. Survive the cold.</div>
-  <div class="row">
-    <button class="mode-btn" id="btn-singleplayer">
-      <h2>SINGLEPLAYER</h2>
-      <p>Battle AI snowmen</p>
-    </button>
-    <button class="mode-btn" id="btn-multiplayer">
-      <h2>MULTIPLAYER</h2>
-      <p>Online arena</p>
-    </button>
+<div id="home-screen" class="screen flex snowman-cursor">
+  <div class="home-bottom">
+    <div class="row">
+      <button class="mode-btn" id="btn-singleplayer">
+        <h2>SINGLEPLAYER</h2>
+        <p>Battle AI snowmen</p>
+      </button>
+      <button class="mode-btn" id="btn-multiplayer">
+        <h2>MULTIPLAYER</h2>
+        <p>Online arena</p>
+      </button>
+    </div>
+    <button class="btn ghost small" id="sound-btn" style="margin-top:16px;">SOUND: ON</button>
+    <div class="home-tip">press M in game to toggle sound</div>
   </div>
 </div>
 
 <!-- ===== SETUP (SP difficulty / MP create-join) ===== -->
-<div id="setup-screen" class="screen flex">
+<div id="setup-screen" class="screen flex snowman-cursor">
   <h1 class="title" id="setup-title">CHOOSE MODE</h1>
   <div class="subtitle" id="setup-sub"></div>
   <div id="sp-setup" style="display:none;">
@@ -154,8 +178,8 @@
         <button class="btn small" id="mp-join-show">JOIN ROOM</button>
       </div>
       <div style="display:flex;gap:14px;align-items:center;font-size:13px;margin-bottom:4px;">
-        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="server" checked> Server room</label>
-        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="p2p"> Direct P2P <span style="opacity:.6;">(no server)</span></label>
+        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="p2p" checked> Direct P2P <span style="opacity:.6;">(no server)</span></label>
+        <label style="cursor:pointer;"><input type="radio" name="mp-transport" value="server"> Server room</label>
       </div>
       <div style="font-size:11px;opacity:.6;margin-bottom:12px;">Direct P2P: the room runs inside the host's browser — works from any site or opened file. The host tab must stay open.</div>
       <div id="join-box" style="display:none;">
@@ -185,7 +209,7 @@
       </div>
       <div>
         <label>Kill Target</label>
-        <select id="cfg-kills"><option>5</option><option selected>10</option><option>15</option><option>25</option></select>
+        <input type="number" id="cfg-kills" min="1" max="999" value="10">
       </div>
       <div id="bots-team1-wrap">
         <label>Blue Bots</label>
@@ -230,7 +254,8 @@
     <div style="font-size:13px;color:#4dff8a;margin-top:2px;" id="bank-line">Bank: <span id="money-val">0</span></div>
     <button id="pause-btn" title="Pause (Esc)">❚❚ PAUSE <span style="opacity:.55;font-size:10px;">ESC</span></button>
   </div>
-  <div id="scoreboard"><h4>Scoreboard</h4><div id="sb-body"></div></div>
+  <div id="scoreboard"><h4>Leaderboard</h4><div id="sb-body"></div></div>
+  <div id="spawn-shield">SPAWN SHIELD <span id="shield-time">1.5</span>s</div>
   <div id="ammo-panel" class="hud-panel"><div class="big" id="ammo-val">0 / 20</div><div class="small">Snowballs in hand</div></div>
   <div id="hint-panel" class="hud-panel"><span class="key">E</span> grab &nbsp; <span class="key">LMB</span> throw<br><span class="key">Q</span>+<span class="key">C</span> wall &nbsp; <span class="key">F</span> magnet &nbsp; <span class="key">G</span> snow launch<br><span class="key">Space</span> jump &nbsp; <span class="key">Shift</span> sprint</div>
   <div id="ability-panel" style="position:absolute;bottom:125px;left:20px;display:flex;flex-direction:column;gap:8px;pointer-events:none;">
@@ -248,7 +273,7 @@
   <canvas id="minimap" width="150" height="150" style="position:absolute;bottom:20px;right:16px;background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;display:none;"></canvas>
   <div id="respawn-overlay"><div class="big">YOU GOT FROZEN</div><div class="timer" id="respawn-timer">5</div><div class="hint" id="respawn-hint">Upgrading… respawning soon</div></div>
   <div id="survival-timer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:10px;padding:8px 22px;color:#fff;font-size:22px;font-weight:bold;display:none;"><span id="survival-time">3:00</span></div>
-  <div id="infected-banner" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);background:rgba(120,20,20,.7);border:1px solid rgba(255,100,100,.5);border-radius:8px;padding:6px 18px;color:#fff;font-size:15px;font-weight:bold;display:none;">YOU ARE A SNOWMAN — TAG THE HUMANS!</div>
+  <div id="infected-banner" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);background:rgba(120,20,20,.7);border:1px solid rgba(255,100,100,.5);border-radius:8px;padding:6px 18px;color:#fff;font-size:15px;font-weight:bold;display:none;">YOU ARE A SNOWMAN — FREEZE THE HUMANS TO TURN THEM!</div>
   <div id="human-banner" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);background:rgba(20,80,40,.7);border:1px solid rgba(100,255,150,.5);border-radius:8px;padding:6px 18px;color:#fff;font-size:15px;font-weight:bold;display:none;">SURVIVE THE SNOWMEN!</div>
 </div>
 <div id="hit-flash"></div>
@@ -274,7 +299,7 @@
 </div>
 
 <!-- ===== UPGRADE SHOP ===== -->
-<div id="upgrade-screen" class="screen flex">
+<div id="upgrade-screen" class="screen flex snowman-cursor">
   <h1>UPGRADE SHOP</h1>
   <div class="money-display">Snow Coins: <b id="upgrade-money">0</b></div>
   <div class="upgrades-grid" id="upgrades-grid"></div>
@@ -288,6 +313,7 @@
 <div id="win-screen" class="screen flex">
   <h1 id="win-title">VICTORY!</h1>
   <div class="win-sub" id="win-sub"></div>
+  <div id="win-board"></div>
   <button class="btn" id="win-continue">CONTINUE</button>
 </div>
 
@@ -346,6 +372,9 @@ let mpBallSeq = 0;         // running id for my own thrown snowballs (mp)
 let remotePlayers = new Map();  // id -> { mesh, name, team, kills, alive, lastPos, lastYaw, lerpPos }
 let mpDead = false;
 let mpRespawnAt = 0;
+let mpShopOpen = false;          // upgrade shop open while dead (blocks auto-respawn)
+let mpPendingRespawn = false;    // a respawn trigger arrived while shopping
+let mpPendingRespawnInfected = false;
 let mpInfected = false;  // survival: am I a snowman?
 let survivalRemaining = 180;
 let isHostSim = false;     // host simulates snowmen in MP
@@ -392,41 +421,53 @@ const SNOW_MOUND_MAT = new THREE.MeshStandardMaterial({color:0xffffff,roughness:
 // ==================================================================
 let audioCtx = null;
 let audioEnabled = true;
+// real recorded snowball-hit sounds — only the two dedicated "snowball hit" uploads
+// hit2 = alex_jauk-snowball-hit-01, hit6 = sfx_snowball_hit-01 (throw/hit jingles & snow crunches excluded)
+let hitBuffers = [];
+let hitSoundsRequested = false;
+function loadHitSounds(){
+  if(hitSoundsRequested || !audioCtx) return;
+  hitSoundsRequested = true;
+  ['hit2','hit6'].forEach((n,i)=>{
+    fetch('assets/'+n+'.mp3')
+      .then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.arrayBuffer(); })
+      .then(ab=>audioCtx.decodeAudioData(ab))
+      .then(buf=>{ hitBuffers[i]=buf; })
+      .catch(()=>{});
+  });
+}
+// play one of the recorded snowball-hit sounds (random pick, slight pitch variation)
+function playHitSound(vol){
+  if(!audioCtx || !audioEnabled) return;
+  loadHitSounds();
+  if(audioCtx.state==='suspended'){ try{ audioCtx.resume(); }catch(e){} }
+  const bufs=hitBuffers.filter(Boolean);
+  if(!bufs.length) return;
+  const src=audioCtx.createBufferSource();
+  src.buffer=bufs[Math.floor(Math.random()*bufs.length)];
+  src.playbackRate.value=0.92+Math.random()*0.16;
+  const g=audioCtx.createGain(); g.gain.value=(vol===undefined?0.85:vol);
+  src.connect(g).connect(audioCtx.destination); src.start();
+}
 function initAudio(){
+  // restore saved sound preference
+  try{ if(localStorage.getItem('ss_sound')==='0') audioEnabled=false; }catch(e){}
+  const b=$('sound-btn'); if(b) b.textContent='SOUND: '+(audioEnabled?'ON':'OFF');
   // AudioContext is created on first user interaction (browser policy)
-  document.addEventListener('click', ()=>{ if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } }, { once: true });
-  document.addEventListener('keydown', ()=>{ if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } }, { once: true });
+  const firstGesture=()=>{ if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } loadHitSounds(); };
+  document.addEventListener('click', firstGesture, { once: true });
+  document.addEventListener('keydown', firstGesture, { once: true });
 }
 function playSound(type){
   if(!audioCtx || !audioEnabled) return;
+  // browsers can suspend the context until a gesture — resume it just in time
+  if(audioCtx.state==='suspended'){ try{ audioCtx.resume(); }catch(e){} }
   const now = audioCtx.currentTime;
   const out = audioCtx.destination;
   switch(type){
-    case 'throw': {
-      // whoosh: noise burst with pitch sweep
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type='sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.exponentialRampToValueAtTime(80, now+0.15);
-      g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.15);
-      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.15);
-      break;
-    }
-    case 'grab': {
-      // soft pop
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type='sine'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(600, now+0.08);
-      g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.1);
-      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.1);
-      break;
-    }
     case 'hit_snowman': {
-      // thud + crunch
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type='square'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(40, now+0.1);
-      g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.12);
-      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.12);
+      // recorded snow-impact sound
+      playHitSound(0.9);
       break;
     }
     case 'kill_snowman': {
@@ -448,24 +489,13 @@ function playSound(type){
       break;
     }
     case 'player_hurt': {
-      // hurt sound
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type='sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(100, now+0.15);
-      g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.15);
-      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.15);
+      // recorded snow-impact (getting pelted)
+      playHitSound(1.0);
       break;
     }
     case 'wall_hit': {
-      // crunch
-      const noise = audioCtx.createBufferSource();
-      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*0.1, audioCtx.sampleRate);
-      const d = buf.getChannelData(0);
-      for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length, 2);
-      noise.buffer = buf;
-      const ng = audioCtx.createGain(); ng.gain.value=0.15;
-      const filt = audioCtx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=2000;
-      noise.connect(filt).connect(ng).connect(out); noise.start(now);
+      // recorded snow-impact on the wall
+      playHitSound(0.6);
       break;
     }
     case 'wall_destroy': {
@@ -491,12 +521,8 @@ function playSound(type){
       break;
     }
     case 'snowball_land': {
-      // soft plop
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type='sine'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(60, now+0.08);
-      g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.08);
-      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.08);
+      // recorded snow-impact (ball hitting the ground)
+      playHitSound(0.5);
       break;
     }
     case 'jump': {
@@ -507,7 +533,129 @@ function playSound(type){
       osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.1);
       break;
     }
+    case 'kill_player': {
+      // triumphant arp for defeating an enemy player
+      [523, 659, 784, 1047].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='triangle'; o.frequency.value=f;
+        g.gain.setValueAtTime(0, now+i*0.05); g.gain.linearRampToValueAtTime(0.12, now+i*0.05+0.02); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.05+0.28);
+        o.connect(g).connect(out); o.start(now+i*0.05); o.stop(now+i*0.05+0.3);
+      });
+      break;
+    }
+    case 'kill_player_far': {
+      // quieter, duller version for kills happening elsewhere on the map
+      [523, 659, 784].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='sine'; o.frequency.value=f*0.7;
+        g.gain.setValueAtTime(0, now+i*0.05); g.gain.linearRampToValueAtTime(0.05, now+i*0.05+0.02); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.05+0.22);
+        o.connect(g).connect(out); o.start(now+i*0.05); o.stop(now+i*0.05+0.24);
+      });
+      break;
+    }
+    case 'kill_snowman_far': {
+      // muffled poof for snowmen dying somewhere else
+      const noise = audioCtx.createBufferSource();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*0.2, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length, 2);
+      noise.buffer = buf;
+      const ng = audioCtx.createGain(); ng.gain.value=0.08;
+      const filt = audioCtx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=800;
+      noise.connect(filt).connect(ng).connect(out); noise.start(now);
+      break;
+    }
+    case 'hit_snowman_far': {
+      // recorded snow-impact, distant
+      playHitSound(0.35);
+      break;
+    }
+    case 'death': {
+      // you got frozen — descending slide
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type='sawtooth'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(60, now+0.7);
+      g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.75);
+      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.8);
+      break;
+    }
+    case 'upgrade': {
+      // shop purchase blip
+      [660, 880].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='square'; o.frequency.value=f;
+        g.gain.setValueAtTime(0, now+i*0.07); g.gain.linearRampToValueAtTime(0.08, now+i*0.07+0.01); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.07+0.12);
+        o.connect(g).connect(out); o.start(now+i*0.07); o.stop(now+i*0.07+0.14);
+      });
+      break;
+    }
+    case 'magnet': {
+      // rising pull sweep
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(900, now+0.25);
+      g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.3);
+      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.3);
+      break;
+    }
+    case 'launch': {
+      // snow launch volley — big blast
+      const noise = audioCtx.createBufferSource();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*0.35, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/d.length, 1.6);
+      noise.buffer = buf;
+      const ng = audioCtx.createGain(); ng.gain.value=0.22;
+      const filt = audioCtx.createBiquadFilter(); filt.type='bandpass'; filt.frequency.setValueAtTime(1200, now); filt.frequency.exponentialRampToValueAtTime(300, now+0.3);
+      noise.connect(filt).connect(ng).connect(out); noise.start(now);
+      break;
+    }
+    case 'respawn': {
+      // rising spawn tone
+      [392, 523, 659].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0, now+i*0.06); g.gain.linearRampToValueAtTime(0.09, now+i*0.06+0.02); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.06+0.2);
+        o.connect(g).connect(out); o.start(now+i*0.06); o.stop(now+i*0.06+0.22);
+      });
+      break;
+    }
+    case 'win': {
+      // victory fanfare
+      [523, 659, 784, 1047, 784, 1047].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='triangle'; o.frequency.value=f;
+        g.gain.setValueAtTime(0, now+i*0.14); g.gain.linearRampToValueAtTime(0.13, now+i*0.14+0.03); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.14+0.34);
+        o.connect(g).connect(out); o.start(now+i*0.14); o.stop(now+i*0.14+0.36);
+      });
+      break;
+    }
+    case 'lose': {
+      // sad descending tones
+      [392, 349, 311, 262].forEach((f,i)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='sawtooth'; o.frequency.value=f;
+        g.gain.setValueAtTime(0, now+i*0.22); g.gain.linearRampToValueAtTime(0.1, now+i*0.22+0.03); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.22+0.4);
+        o.connect(g).connect(out); o.start(now+i*0.22); o.stop(now+i*0.22+0.42);
+      });
+      break;
+    }
+    case 'snowman_throw': {
+      // distant enemy snowball launch
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type='sawtooth'; osc.frequency.setValueAtTime(260, now); osc.frequency.exponentialRampToValueAtTime(70, now+0.12);
+      g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.13);
+      osc.connect(g).connect(out); osc.start(now); osc.stop(now+0.14);
+      break;
+    }
   }
+}
+function toggleAudio(){
+  audioEnabled=!audioEnabled;
+  try{ localStorage.setItem('ss_sound', audioEnabled?'1':'0'); }catch(e){}
+  const b=$('sound-btn');
+  if(b) b.textContent='SOUND: '+(audioEnabled?'ON':'OFF');
 }
 
 // ==================================================================
@@ -1000,10 +1148,11 @@ function throwSnowballFromPlayer(){
   const speed=upgrades.throwSpeed.value();
   const isInf = mpConfig.mode==='survival' && mpInfected;
   const ballId = gameMode==='mp' ? myPlayerId+'-'+(++mpBallSeq) : null;
-  projectiles.push({mesh,vel:dir.clone().multiplyScalar(speed),from:'player',life:0,radius:0.25,ownerId:myPlayerId,infected:isInf,ballId});
+  const dmgVal = upgrades.damage.value()+Math.random()*5;
+  projectiles.push({mesh,vel:dir.clone().multiplyScalar(speed),from:'player',life:0,radius:0.25,ownerId:myPlayerId,infected:isInf,ballId,dmg:dmgVal});
   // MP: relay snowball
   if(gameMode==='mp'&&mpOnline()){
-    sendWS({type:'snowball',ballId,pos:[start.x,start.y,start.z],vel:[dir.x*speed,dir.y*speed,dir.z*speed],infected:isInf});
+    sendWS({type:'snowball',ballId,pos:[start.x,start.y,start.z],vel:[dir.x*speed,dir.y*speed,dir.z*speed],infected:isInf,dmg:Math.round(dmgVal)});
   }
 }
 function updateProjectiles(dt){
@@ -1055,17 +1204,32 @@ function updateProjectiles(dt){
       // hit snowmen
       for(const s of snowmen){if(s.frozen)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z;if(Math.sqrt(dx*dx+dz*dz)<1.0&&p.mesh.position.y>0.3&&p.mesh.position.y<3.4){
         onSnowmanHit(s,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}
-      // MP: hit remote players
-      if(gameMode==='mp'){for(const[id,rp] of remotePlayers){if(!rp.alive)continue;const dx=p.mesh.position.x-rp.pos.x,dy=p.mesh.position.y-(rp.pos.y+1.0),dz=p.mesh.position.z-rp.pos.z;if(Math.sqrt(dx*dx+dy*dy+dz*dz)<1.0){
-        sendWS({type:'hit',targetId:id,damage:upgrades.damage.value()+Math.random()*5,snowLaunch:!!p.snowLaunch});scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
+      // MP: hit remote players (attacker-authoritative). Disabled in survival — the VICTIM
+      // detects infected hits and reports them, so a human must actually be killed to convert.
+      if(gameMode==='mp'&&p.mesh.parent&&mpConfig.mode!=='survival'){for(const[id,rp] of remotePlayers){if(!rp.alive)continue;
+        if(mpConfig.mode==='teams'){const mt=myTeamOf(),rt=rp.team||0;if(mt&&rt&&mt===rt)continue;} // no friendly fire in teams
+        if(rp.shieldUntilRemote&&Date.now()<rp.shieldUntilRemote){spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;} // spawn shield blocks it
+        const dx=p.mesh.position.x-rp.pos.x,dz=p.mesh.position.z-rp.pos.z,dy=p.mesh.position.y-rp.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
+        // victim-authoritative: the victim applies the damage and reports the kill — visual feedback only here
+        playHitSound(0.8);spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
+      // MP: hit host-simulated snowmen
+      if(gameMode==='mp'&&p.mesh.parent){for(let si=0;si<mpSnowmenMeshes.length;si++){const s=mpSnowmenMeshes[si];if(!s||s.frozen||s.spawning>0)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z,dy=p.mesh.position.y-s.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
+        onMpSnowmanHit(si,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
     } else if(p.from==='friendly'){
       // friendly snowball — hits enemy snowmen, NOT the player
       for(const s of snowmen){if(s.frozen)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z;if(Math.sqrt(dx*dx+dz*dz)<1.0&&p.mesh.position.y>0.3&&p.mesh.position.y<3.4){
         onSnowmanHit(s,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}
+    } else if(p.from==='remote'){
+      // another player's snowball — victim-authoritative: the VICTIM applies the damage once
+      const dx=p.mesh.position.x-player.pos.x,dy=p.mesh.position.y-(player.pos.y-0.5),dz=p.mesh.position.z-player.pos.z;
+      if(Math.sqrt(dx*dx+dy*dy+dz*dz)<0.7&&!mpDead&&state.mpAlive){onRemoteBallHitMe(p);scene.remove(p.mesh);projectiles.splice(i,1);continue;}
+      if(!p.sfxWhoosh){const dxw=p.mesh.position.x-player.pos.x,dzw=p.mesh.position.z-player.pos.z;if(dxw*dxw+dzw*dzw<30*30){p.sfxWhoosh=true;playSound('snowman_throw');}}
     } else {
-      // snowman or remote player projectile -> hit local player or friendly snowmen
+      // bot snowman projectile -> hit local player or friendly snowmen
       const dx=p.mesh.position.x-player.pos.x,dy=p.mesh.position.y-(player.pos.y-0.5),dz=p.mesh.position.z-player.pos.z;
       if(Math.sqrt(dx*dx+dy*dy+dz*dz)<0.7&&!mpDead&&state.mpAlive){onPlayerHit(p);scene.remove(p.mesh);projectiles.splice(i,1);continue;}
+      // incoming snowball whizz-by (quiet, plays once per ball when it gets close)
+      if(!p.sfxWhoosh){const dxw=p.mesh.position.x-player.pos.x,dzw=p.mesh.position.z-player.pos.z;if(dxw*dxw+dzw*dzw<30*30){p.sfxWhoosh=true;playSound('snowman_throw');}}
       // also check friendly snowmen
       for(const s of friendlySnowmen){if(s.frozen||s.spawning>0)continue;const fdx=p.mesh.position.x-s.pos.x,fdz=p.mesh.position.z-s.pos.z;if(Math.sqrt(fdx*fdx+fdz*fdz)<1.0&&p.mesh.position.y>0.3&&p.mesh.position.y<3.4){
         s.health-=12+Math.random()*5; s.hitFlash=1.0; spawnPoof(p.mesh.position.clone(),12);
@@ -1076,6 +1240,7 @@ function updateProjectiles(dt){
 }
 function onProjectileImpact(p){
   spawnPoof(p.mesh.position.clone(),12);
+  playSound('snowball_land');
   // add snow at impact point if within map bounds
   if(Math.abs(p.mesh.position.x)<WORLD_SIZE-1&&Math.abs(p.mesh.position.z)<WORLD_SIZE-1){
     addSnowAtWorld(p.mesh.position.x, p.mesh.position.z);
@@ -1084,14 +1249,51 @@ function onProjectileImpact(p){
 function onSnowmanHit(s,p){
   const dmg = upgrades.damage.value()+Math.random()*5;
   s.health-=dmg; s.hitFlash=1.0; spawnPoof(p.mesh.position.clone(),16);
+  playSound('hit_snowman');
   if(gameMode==='sp'){state.score+=10;state.hits++;updateHUD();}
   if(s.health<=0) killSnowman(s);
 }
 function killSnowman(s){
   s.frozen=true; spawnPoof(s.pos.clone().setY(1.5),36); spawnBigMound(s.pos.clone());
+  clearSnowmanFlash(s); // zero the red hit-flash tint so it can't persist through respawn
+  playSound('kill_snowman');
   if(gameMode==='sp'){state.score+=50;updateHUD();}
   s.group.visible=false;
-  setTimeout(()=>{if(snowmen.indexOf(s)>=0){let pos;for(let t=0;t<10;t++){pos=randomGroundPos(8);pos.y=0;let ok=true;for(const m of bigMounds)if(pos.distanceTo(m.pos)<m.radius+2){ok=false;break;}if(ok)break;}s.pos.copy(pos);s.spawnY=pos.y;s.group.position.copy(pos);s.group.position.y=pos.y-4;const newMax=SNOWMAN_MAX_HEALTH+snowmanHealthBonus;s.health=newMax;s.maxHealth=newMax;s.frozen=false;s.group.visible=true;s.hitFlash=0;s.nextThrow=2+Math.random()*2;s.spawning=1.0;}},6000);
+  setTimeout(()=>{if(snowmen.indexOf(s)>=0){let pos;for(let t=0;t<10;t++){pos=randomGroundPos(8);pos.y=0;let ok=true;for(const m of bigMounds)if(pos.distanceTo(m.pos)<m.radius+2){ok=false;break;}if(ok)break;}s.pos.copy(pos);s.spawnY=pos.y;s.group.position.copy(pos);s.group.position.y=pos.y-4;const newMax=SNOWMAN_MAX_HEALTH+snowmanHealthBonus;s.health=newMax;s.maxHealth=newMax;s.frozen=false;s.group.visible=true;clearSnowmanFlash(s);s.nextThrow=2+Math.random()*2;s.spawning=1.0;}},6000);
+}
+// ---- MP snowmen: hits from any client (host applies authoritative damage) ----
+function mpSnowmanFlash(idx){
+  const sm=mpSnowmenMeshes[idx]; if(!sm) return;
+  sm.hitFlash=1.0; spawnPoof(sm.group.position.clone().setY(1.8),12); updateSnowmanHealthBar(sm);
+}
+// zero the red damage tint — the decay loop only runs while hitFlash>0, so a snowman
+// killed mid-flash (e.g. by a Snow Launch volley) would otherwise respawn still bright red
+function clearSnowmanFlash(s){
+  s.hitFlash=0;
+  if(s.body){ s.body.material.emissive.setRGB(0,0,0); s.body.material.emissiveIntensity=1; }
+}
+function onMpSnowmanHit(idx,p){
+  const dmg=upgrades.damage.value()+Math.random()*5;
+  mpSnowmanFlash(idx);
+  playSound('hit_snowman');
+  const sm=mpSnowmenMeshes[idx];
+  if(sm) sm.lastHitByMe=clock.getElapsedTime();
+  if(isHost){
+    // authoritative: apply to simulation, kill if health depleted
+    const m=mpSnowmen[idx]; if(!m||!m.alive) return;
+    m.health-=dmg;
+    if(m.health<=0){
+      m.alive=false; m.health=0;
+      if(sm){sm.frozen=true;sm.group.visible=false;clearSnowmanFlash(sm);spawnPoof(sm.group.position.clone().setY(1.5),36);}
+      // host is the killer here (its own projectile registered the hit)
+      awardMoney(25,'+25 Snow Coins');
+      playSound('kill_snowman');
+      setTimeout(()=>respawnMpSnowman(idx),6000);
+    }
+  } else {
+    // ask the host to apply the damage
+    if(mpOnline()) sendWS({type:'snowmanHit',idx,damage:dmg});
+  }
 }
 
 // ---- Big mounds ----
@@ -1144,7 +1346,7 @@ function tryBuildWall(){
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const pos = player.pos.clone().addScaledVector(fwd, 5);
   pos.y = getGroundHeight(pos.x, pos.z);
-  buildState = { pos, timer: 0, total: 1.0 };
+  buildState = { pos, timer: 0, total: 0.5 };  // 0.5s build time
   state.ammo -= 10;
   updateHUD();
   $('build-progress').style.display = 'block';
@@ -1175,6 +1377,7 @@ function updateBuild(dt){
     }
     buildState = null;
     $('build-progress').style.display = 'none';
+    playSound('wall_build');
   }
 }
 
@@ -1188,6 +1391,7 @@ function cancelBuild(){
 
 function damageWall(w, dmg, silent){
   w.health -= dmg;
+  playSound('wall_hit');
   // flash red briefly
   w.mesh.material.emissive.setRGB(0.4, 0.1, 0.1);
   setTimeout(() => { if(w.mesh) w.mesh.material.emissive.setRGB(0.1, 0.2, 0.3); }, 120);
@@ -1285,6 +1489,7 @@ function drawWallCracks(w){
 
 function destroyWall(w, silent){
   spawnPoof(w.pos.clone().setY(2.0), 40);
+  playSound('wall_destroy');
   scene.remove(w.mesh);
   if(w.hbSprite) scene.remove(w.hbSprite);
   // spawn 10 snow piles around the wall position
@@ -1568,6 +1773,7 @@ function tryMagnet(){
   }
   if(launched > 0 || caught > 0){
     state.magnetCdEnd = now + upgrades.magnetCd.value();
+    playSound('magnet');
     updateHUD();
   }
 }
@@ -1642,6 +1848,7 @@ function tryAirstrike(){
     projectiles.push({mesh, vel:v, from:'player', life:0, radius:0.25, ownerId:myPlayerId, snowLaunch:true});
   }
   spawnPoof(start.clone(), 16);
+  playSound('launch');
 }
 
 function updateAbilityHUD(){
@@ -1692,6 +1899,18 @@ function updateHUD(){
   $('snow-count').textContent=totalSnowLayers();
   $('money-val').textContent=state.money;
   $('regen-val').textContent=upgrades.regen.value().toFixed(1);
+}
+// award Snow Coins with a floating "+N" popup (works in SP and MP)
+function awardMoney(amount,label){
+  state.money+=amount;
+  updateHUD();
+  const bank=$('bank-line');
+  if(!bank) return;
+  const pop=document.createElement('div');
+  pop.className='money-pop';
+  pop.textContent=label||('+'+amount);
+  bank.appendChild(pop);
+  setTimeout(()=>pop.remove(),1400);
 }
 function flashHit(){$('hit-flash').style.opacity='1';setTimeout(()=>$('hit-flash').style.opacity='0',120);}
 
@@ -1786,24 +2005,87 @@ function updateGrabIndicator(){
 }
 
 // ==================================================================
-//  REMOTE PLAYERS (MP)
+//  REMOTE PLAYERS (MP) — human models; snowman form ONLY for infected players in survival
 // ==================================================================
-const REMOTE_GEO={body:new THREE.CapsuleGeometry(0.4,1.0,4,8),head:new THREE.SphereGeometry(0.3,10,8)};
-function makeRemotePlayer(name,team){
-  const g=new THREE.Group();
-  const col=team===1?0x4d8aff:team===2?0xff4d4d:0x8a5cd3;
-  const mat=new THREE.MeshStandardMaterial({color:col,roughness:0.6});
-  const body=new THREE.Mesh(REMOTE_GEO.body,mat);body.position.y=0.9;body.castShadow=true;g.add(body);
-  const head=new THREE.Mesh(REMOTE_GEO.head,new THREE.MeshStandardMaterial({color:0xfafcff,roughness:0.8}));head.position.y=1.7;g.add(head);
-  // name tag
-  const c=document.createElement('canvas');c.width=256;c.height=32;const t=new THREE.CanvasTexture(c);
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sprite.scale.set(2,0.25,1);sprite.position.y=2.4;g.add(sprite);
-  scene.add(g);
-  return {group:g,body,head,nameTag:c,nameTex:t,pos:new THREE.Vector3(0,0,0),yaw:0,name,team,alive:true,lerp:new THREE.Vector3()};
+const SPAWN_SHIELD_GEO = new THREE.SphereGeometry(1.7, 20, 16);
+function makeShieldMesh(){
+  return new THREE.Mesh(SPAWN_SHIELD_GEO, new THREE.MeshBasicMaterial({color:0x4da6ff,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false}));
 }
+function mpTeamColor(team){ return team===1?0x4d8aff:team===2?0xff5a5a:0x8a5cd3; }
+
+function makeRemotePlayer(name,team,asSnowman){
+  const g=new THREE.Group();
+  // models are built facing +Z (like the AI snowmen); this inner group is rotated PI
+  // so they face the player's actual view direction (-Z when yaw=0). Fixes "backwards" models.
+  const bodyGroup=new THREE.Group(); bodyGroup.rotation.y=Math.PI; g.add(bodyGroup);
+  // name tag — bigger, on a white rounded background
+  const c=document.createElement('canvas');c.width=256;c.height=48;const t=new THREE.CanvasTexture(c);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sprite.scale.set(3.0,0.56,1);sprite.position.y=2.95;g.add(sprite);
+  // spawn shield bubble
+  const shield=makeShieldMesh(); shield.position.y=1.6; shield.visible=false; g.add(shield);
+  scene.add(g);
+  const rp={group:g,bodyGroup,body:null,pos:new THREE.Vector3(),yaw:0,name,team,alive:true,lerp:new THREE.Vector3(),
+            isSnowman:false,nameTag:c,nameTex:t,nameSprite:sprite,shield,shieldUntil:0,shieldUntilRemote:0};
+  if(asSnowman) buildSnowmanBody(rp,true); else buildHumanBody(rp);
+  drawNameTag(rp);
+  return rp;
+}
+function clearBodyGroup(rp){
+  while(rp.bodyGroup.children.length) rp.bodyGroup.remove(rp.bodyGroup.children[0]);
+  rp.body=null;
+}
+// winter-kid human body (team-colored coat + hat), facing the local +Z of bodyGroup
+function buildHumanBody(rp){
+  clearBodyGroup(rp);
+  const g=rp.bodyGroup;
+  const coat=new THREE.MeshStandardMaterial({color:mpTeamColor(rp.team),roughness:0.8});
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.42,0.85,6,12),coat);body.position.y=1.05;body.castShadow=true;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.3,14,12),new THREE.MeshStandardMaterial({color:0xf6cfa8,roughness:0.7}));head.position.y=1.85;head.castShadow=true;g.add(head);
+  const eyeGeo=new THREE.SphereGeometry(0.045,6,6);
+  const eyeMat=new THREE.MeshStandardMaterial({color:0x111111});
+  const e1=new THREE.Mesh(eyeGeo,eyeMat);e1.position.set(-0.1,1.9,0.24);const e2=e1.clone();e2.position.x=0.1;g.add(e1,e2);
+  const hatMat=new THREE.MeshStandardMaterial({color:mpTeamColor(rp.team),roughness:0.85});
+  const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.33,0.24,12),hatMat);hat.position.y=2.06;g.add(hat);
+  const pom=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshStandardMaterial({color:0xffffff}));pom.position.y=2.22;g.add(pom);
+  const armGeo=new THREE.CylinderGeometry(0.09,0.08,0.6,8);
+  const a1=new THREE.Mesh(armGeo,coat);a1.position.set(-0.5,1.15,0);a1.rotation.z=0.5;g.add(a1);
+  const a2=new THREE.Mesh(armGeo,coat);a2.position.set(0.5,1.15,0);a2.rotation.z=-0.5;g.add(a2);
+  const scarf=new THREE.Mesh(snowmanGeo.scarf,new THREE.MeshStandardMaterial({color:mpTeamColor(rp.team)}));scarf.position.y=1.52;scarf.rotation.x=Math.PI/2;scarf.scale.y=0.35;g.add(scarf);
+  rp.body=body;
+  rp.isSnowman=false;
+  rp.nameSprite.position.y=2.95;
+}
+// snowman body — used ONLY for infected players in survival mode (red scarf = infected)
+function buildSnowmanBody(rp,infected){
+  clearBodyGroup(rp);
+  const g=rp.bodyGroup;
+  const bodyColor=infected?0xffd9d9:0xfafcff;
+  const bodyMat=new THREE.MeshStandardMaterial({color:bodyColor,roughness:0.85});
+  const b1=new THREE.Mesh(snowmanGeo.b1,bodyMat);b1.position.y=0.9;b1.castShadow=true;b1.receiveShadow=true;g.add(b1);
+  const b2=new THREE.Mesh(snowmanGeo.b2,bodyMat);b2.position.y=2.05;b2.castShadow=true;g.add(b2);
+  const b3=new THREE.Mesh(snowmanGeo.b3,bodyMat);b3.position.y=2.95;b3.castShadow=true;g.add(b3);
+  const eyeMat=new THREE.MeshStandardMaterial({color:0x111111});
+  const e1=new THREE.Mesh(snowmanGeo.eye,eyeMat);e1.position.set(-0.15,3.05,0.38);const e2=e1.clone();e2.position.x=0.15;g.add(e1,e2);
+  const nose=new THREE.Mesh(snowmanGeo.nose,new THREE.MeshStandardMaterial({color:0xff7a1a}));nose.rotation.x=Math.PI/2;nose.position.set(0,2.92,0.55);g.add(nose);
+  const hatMat=new THREE.MeshStandardMaterial({color:0x222222});
+  const brim=new THREE.Mesh(snowmanGeo.brim,hatMat);brim.position.y=3.32;const top=new THREE.Mesh(snowmanGeo.top,hatMat);top.position.y=3.6;g.add(brim,top);
+  const scarfColor=infected?0xff3b3b:mpTeamColor(rp.team);
+  const scarf=new THREE.Mesh(snowmanGeo.scarf,new THREE.MeshStandardMaterial({color:scarfColor}));scarf.position.y=2.5;scarf.rotation.x=Math.PI/2;scarf.scale.y=0.5;g.add(scarf);
+  rp.body=b2;
+  rp.isSnowman=true;
+  rp.nameSprite.position.y=4.45;
+}
+// white rounded nametag, slightly bigger; infected players get a red name
 function drawNameTag(rp){
-  const ctx=rp.nameTag.getContext('2d');ctx.clearRect(0,0,256,32);ctx.font='bold 16px sans-serif';ctx.textAlign='center';
-  ctx.fillStyle=rp.team===1?'#4d8aff':rp.team===2?'#ff6b6b':'#b8e0ff';ctx.fillText(rp.name,128,20);
+  const ctx=rp.nameTag.getContext('2d');
+  ctx.clearRect(0,0,256,48);
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(22,5,212,38,10); else ctx.rect(22,5,212,38);
+  ctx.fillStyle='rgba(255,255,255,0.93)'; ctx.fill();
+  ctx.lineWidth=2.5; ctx.strokeStyle='rgba(90,130,175,0.95)'; ctx.stroke();
+  ctx.font='bold 21px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle=rp.isSnowman&&mpConfig.mode==='survival'?'#d62f2f':rp.team===1?'#1d5fc2':rp.team===2?'#d62f2f':'#123a63';
+  ctx.fillText(rp.name,128,25,196);
   rp.nameTex.needsUpdate=true;
 }
 function updateRemotePlayers(dt){
@@ -1813,29 +2095,44 @@ function updateRemotePlayers(dt){
     rp.group.position.copy(rp.lerp);
     rp.group.rotation.y = rp.yaw;
     rp.group.visible = rp.alive;
+    // spawn shield bubble on recently respawned remote players
+    if(rp.shield){
+      const on = rp.alive && rp.shieldUntilRemote && Date.now()<rp.shieldUntilRemote;
+      rp.shield.visible = on;
+      if(on) rp.shield.material.opacity = 0.22+0.1*Math.sin(clock.getElapsedTime()*8);
+    }
   }
 }
-// survival: swap remote player's avatar to a snowman body
+// survival: mark an infected remote player — rebuild their model as a SNOWMAN (red scarf + red name)
 function convertRemoteToSnowman(rp){
-  // hide old capsule body + head, keep name tag sprite
-  rp.body.visible=false;
-  rp.head.visible=false;
-  // build snowman body inside the same group
-  const bodyMat=new THREE.MeshStandardMaterial({color:0xfafcff,roughness:0.85});
-  const b1=new THREE.Mesh(snowmanGeo.b1,bodyMat);b1.position.y=0.9;b1.castShadow=true;rp.group.add(b1);
-  const b2=new THREE.Mesh(snowmanGeo.b2,bodyMat);b2.position.y=2.05;rp.group.add(b2);
-  const b3=new THREE.Mesh(snowmanGeo.b3,bodyMat);b3.position.y=2.95;rp.group.add(b3);
-  const eyeMat=new THREE.MeshStandardMaterial({color:0x111});
-  const e1=new THREE.Mesh(snowmanGeo.eye,eyeMat);e1.position.set(-0.15,3.05,0.38);const e2=e1.clone();e2.position.x=0.15;rp.group.add(e1,e2);
-  const nose=new THREE.Mesh(snowmanGeo.nose,new THREE.MeshStandardMaterial({color:0xff7a1a}));nose.rotation.x=Math.PI/2;nose.position.set(0,2.92,0.55);rp.group.add(nose);
-  const hatMat=new THREE.MeshStandardMaterial({color:0x222});
-  const brim=new THREE.Mesh(snowmanGeo.brim,hatMat);brim.position.y=3.32;const top=new THREE.Mesh(snowmanGeo.top,hatMat);top.position.y=3.6;rp.group.add(brim,top);
-  const scarf=new THREE.Mesh(snowmanGeo.scarf,new THREE.MeshStandardMaterial({color:0xd33}));scarf.position.y=2.5;scarf.rotation.x=Math.PI/2;scarf.scale.y=0.5;rp.group.add(scarf);
-  // update name tag color to red (infected)
-  const ctx=rp.nameTag.getContext('2d');ctx.clearRect(0,0,256,32);ctx.font='bold 16px sans-serif';ctx.textAlign='center';
-  ctx.fillStyle='#ff6b6b';ctx.fillText(rp.name,128,20);rp.nameTex.needsUpdate=true;
-  rp.nameSprite.position.y=4.3;
+  buildSnowmanBody(rp,true);
+  drawNameTag(rp);
   rp.isSnowman=true;
+}
+
+// ---- Spawn shield (1.5s invincibility after spawning in MP, blue bubble) ----
+const SPAWN_SHIELD_TIME = 1.5;
+let spawnShieldT = 0;
+let playerShield = null; // created lazily (scene doesn't exist until init())
+function ensurePlayerShield(){
+  if(!playerShield){ playerShield=makeShieldMesh(); playerShield.visible=false; scene.add(playerShield); }
+  return playerShield;
+}
+function giveSpawnShield(){ ensurePlayerShield(); spawnShieldT = SPAWN_SHIELD_TIME; }
+function shieldActive(){ return gameMode==='mp' && spawnShieldT>0 && !mpDead && state.mpAlive; }
+function updateSpawnShield(dt){
+  const sh=ensurePlayerShield();
+  if(shieldActive()){
+    spawnShieldT -= dt;
+    sh.visible = true;
+    sh.position.set(player.pos.x, player.feetY+1.6, player.pos.z);
+    sh.material.opacity = 0.22+0.1*Math.sin(clock.getElapsedTime()*8);
+    const el=$('spawn-shield'); el.style.display='block';
+    $('shield-time').textContent = Math.max(0,spawnShieldT).toFixed(1);
+  } else {
+    sh.visible = false;
+    const el=$('spawn-shield'); if(el) el.style.display='none';
+  }
 }
 
 // ==================================================================
@@ -1860,32 +2157,49 @@ function updateMpSnowmen(dt){
   const sp=1.0;
   for(let i=0;i<mpSnowmen.length;i++){
     const m=mpSnowmen[i];if(!m.alive)continue;
-    // simple AI: move toward nearest alive player
-    let target=player.pos; let bestD=Infinity;
-    for(const[id,rp] of remotePlayers){if(!rp.alive)continue;const d=rp.pos.distanceTo(new THREE.Vector3(m.pos[0],m.pos[1],m.pos[2]));if(d<bestD){bestD=d;target=rp.pos;}}
-    const pd=player.pos.distanceTo(new THREE.Vector3(m.pos[0],m.pos[1],m.pos[2]));
-    if(pd<bestD){target=player.pos;bestD=pd;}
-    const to=new THREE.Vector3(target.x-m.pos[0],0,target.z-m.pos[2]);const dist=to.length();
-    let speed=1.5;
-    if(dist>2){
-      to.normalize();
-      const nx=m.pos[0]+to.x*speed*dt, nz=m.pos[2]+to.z*speed*dt;
-      // check wall collision
-      if(!collidesWithWall(nx,nz)){ m.pos[0]=nx; m.pos[2]=nz; }
-      else {
-        // try sidestepping
-        const sx=m.pos[0]-to.z*speed*dt, sz=m.pos[2]+to.x*speed*dt;
-        if(!collidesWithWall(sx,sz)){ m.pos[0]=sx; m.pos[2]=sz; }
-      }
+    // simple AI: move toward nearest eligible player — never target players on the same team
+    const smPos=new THREE.Vector3(m.pos[0],m.pos[1],m.pos[2]);
+    let target=null; let bestD=Infinity;
+    if(!mpDead){
+      const pd=player.pos.distanceTo(smPos); const pt=myTeamOf();
+      if(mpConfig.mode!=='teams'||m.team===0||pt!==m.team){ if(pd<bestD){target=player.pos;bestD=pd;} }
     }
-    m.yaw=Math.atan2(target.x-m.pos[0],target.z-m.pos[2]);
-    // throw occasionally
-    if(Math.random()<0.3*dt && dist<22){throwMpSnowball(m,player.pos);}
+    for(const[rid,rp] of remotePlayers){
+      if(!rp.alive)continue;
+      const rt=rp.team||0;
+      if(mpConfig.mode==='teams'&&m.team!==0&&rt===m.team)continue; // same team — skip
+      const d=rp.pos.distanceTo(smPos);if(d<bestD){bestD=d;target=rp.pos;}
+    }
+    if(target){
+      const to=new THREE.Vector3(target.x-m.pos[0],0,target.z-m.pos[2]);const dist=to.length();
+      let speed=1.5;
+      if(dist>2){
+        to.normalize();
+        const nx=m.pos[0]+to.x*speed*dt, nz=m.pos[2]+to.z*speed*dt;
+        // check wall collision
+        if(!collidesWithWall(nx,nz)){ m.pos[0]=nx; m.pos[2]=nz; }
+        else {
+          // try sidestepping
+          const sx=m.pos[0]-to.z*speed*dt, sz=m.pos[2]+to.x*speed*dt;
+          if(!collidesWithWall(sx,sz)){ m.pos[0]=sx; m.pos[2]=sz; }
+        }
+      }
+      m.yaw=Math.atan2(target.x-m.pos[0],target.z-m.pos[2]);
+      // throw occasionally — aim at the chosen target, not always the host player
+      if(Math.random()<0.3*dt && dist<22){throwMpSnowball(m,target);}
+    }
+    // sync the host's OWN mesh to the simulated data (fixes "snowmen don't move" on host screen)
+    const sm=mpSnowmenMeshes[i];
+    if(sm && !sm.frozen && sm.spawning<=0){
+      sm.pos.set(m.pos[0],0,m.pos[2]);
+      sm.group.position.set(m.pos[0],sm.group.position.y,m.pos[2]);
+      sm.group.rotation.y=m.yaw;
+    }
   }
-  // broadcast every ~100ms
+  // broadcast every ~100ms (team included so non-host clients get correct colors)
   if(clock.getElapsedTime()-lastSnowmanBroadcast>0.1){
     lastSnowmanBroadcast=clock.getElapsedTime();
-    sendWS({type:'snowmanState',snowmen:mpSnowmen.map(m=>({pos:m.pos,yaw:m.yaw,health:m.health,alive:m.alive,idx:m.idx}))});
+    sendWS({type:'snowmanState',snowmen:mpSnowmen.map(m=>({pos:m.pos,yaw:m.yaw,health:m.health,alive:m.alive,idx:m.idx,team:m.team}))});
   }
 }
 function throwMpSnowball(m,targetPos){
@@ -1896,8 +2210,23 @@ function throwMpSnowball(m,targetPos){
   if(allies.length&&Math.random()<0.2){ aim=allies[Math.floor(Math.random()*allies.length)].pos.clone(); aim.y+=1.4; }
   const origin={x:m.pos[0],y:2.95,z:m.pos[2]};
   const dir=new THREE.Vector3(aim.x-origin.x,aim.y-origin.y,aim.z-origin.z).normalize();
+  const vel=dir.multiplyScalar(24);
   const mesh=new THREE.Mesh(PROJECTILE_GEO,PROJECTILE_MAT);mesh.castShadow=true;mesh.position.set(origin.x,origin.y,origin.z);scene.add(mesh);
-  projectiles.push({mesh,vel:dir.multiplyScalar(24),from:'snowman',life:0,radius:0.25});
+  projectiles.push({mesh,vel,from:'snowman',life:0,radius:0.25});
+  // relay so non-host clients see the snowball too
+  if(mpOnline()) sendWS({type:'snowball',pos:[origin.x,origin.y,origin.z],vel:[vel.x,vel.y,vel.z],infected:false,ballId:null});
+}
+// respawn an MP snowman on the host 6s after it died
+function respawnMpSnowman(idx){
+  const m=mpSnowmen[idx]; if(!m) return;
+  let pos; for(let t=0;t<10;t++){pos=randomGroundPos(8);pos.y=0;let ok=true;for(const mm of bigMounds)if(pos.distanceTo(mm.pos)<mm.radius+2){ok=false;break;}if(ok)break;}
+  m.pos=[pos.x,0,pos.z]; m.health=SNOWMAN_MAX_HEALTH+snowmanHealthBonus; m.alive=true; m.yaw=0;
+  const sm=mpSnowmenMeshes[idx];
+  if(sm){
+    sm.pos.set(pos.x,0,pos.z); sm.spawnY=0; sm.spawning=1.0;
+    sm.group.position.set(pos.x,pos.y-4,pos.z); sm.group.visible=true;
+    sm.health=sm.maxHealth; sm.frozen=false; clearSnowmanFlash(sm);
+  }
 }
 function applyMpSnowmanState(snowmenData){
   for(const sd of snowmenData){
@@ -1913,15 +2242,26 @@ function applyMpSnowmanState(snowmenData){
       sm.spawning = 1.0;
       sm.spawnY = sd.pos[1];
       sm.group.position.set(sd.pos[0], sd.pos[1]-4, sd.pos[2]);
+      clearSnowmanFlash(sm);
     }
     // only snap position if not currently spawning
     if(sm.spawning<=0){
       sm.group.position.set(sd.pos[0],sd.pos[1],sd.pos[2]);
     }
     sm.group.rotation.y=sd.yaw;sm.group.visible=sd.alive;
-    sm.health=sd.health;sm.frozen=!sd.alive;
-    // store pos for AI targeting on host
-    if(mpSnowmen[sd.idx]){mpSnowmen[sd.idx].pos=sd.pos;mpSnowmen[sd.idx].yaw=sd.yaw;mpSnowmen[sd.idx].health=sd.health;mpSnowmen[sd.idx].alive=sd.alive;}
+    sm.pos.set(sd.pos[0],sd.pos[1],sd.pos[2]);   // keep sm.pos fresh for minimap/targeting
+    sm.health=sd.health;
+    // death transition — celebrate + pay the killer (client decides if it was them)
+    if(wasAlive && !sd.alive){
+      spawnPoof(new THREE.Vector3(sd.pos[0],1.5,sd.pos[2]),36);
+      if(clock.getElapsedTime()-(sm.lastHitByMe||-99) < 3){
+        awardMoney(25,'+25 Snow Coins');
+        playSound('kill_snowman');
+      } else {
+        playSound('kill_snowman_far');
+      }
+    }
+    sm.frozen=!sd.alive;
     updateSnowmanHealthBar(sm);
   }
 }
@@ -1934,6 +2274,14 @@ function updateMpSnowmenSpawnAnim(dt){
     const e = 1 - Math.pow(1-t, 3);
     sm.group.position.y = (sm.spawnY - 4) + 4*e;
     if(sm.spawning<=0){ sm.group.position.y = sm.spawnY; spawnPoof(sm.pos.clone().setY(0.5), 14); }
+  }
+  // decay hit-flash red tint on MP snowmen (host sim decayed separately in SP path)
+  for(const sm of mpSnowmenMeshes){
+    if(!sm || sm.hitFlash<=0) continue;
+    sm.hitFlash-=dt*3;
+    if(sm.body) sm.body.material.emissive.setRGB(Math.max(0,sm.hitFlash),0,0);
+    if(sm.body) sm.body.material.emissiveIntensity=Math.max(0,sm.hitFlash);
+    if(sm.hitFlash<0){ sm.hitFlash=0; if(sm.body){sm.body.material.emissive.setRGB(0,0,0); sm.body.material.emissiveIntensity=0;} }
   }
 }
 
@@ -2053,10 +2401,11 @@ function p2pCreate(name,mode,kt,bots1,bots2){
   gameMode='mp'; isHost=true; mpState='lobby';
   mpConnStatus('Direct mode: starting host…','#ffd76b');
   const code=p2pGenCode();
+  const clampedKt=Math.max(1,Math.min(999,Math.round(kt||10)));
   const peer=new Peer('sbs-'+code);
   p2pPeer=peer;
   peer.on('open',()=>{
-    p2pRoom={ id:code, hostId:'HOST', mode:mode||'ffa', killTarget:kt||10,
+    p2pRoom={ id:code, hostId:'HOST', mode:mode||'ffa', killTarget:clampedKt,
               snowmenCount:(bots1||0)+(bots2||0), botsTeam1:bots1||0, botsTeam2:bots2||0,
               state:'lobby', players:new Map(), snowVolley:null,
               patientZeroId:null, survivalStart:0, survivalDuration:180000, lastTimerBroadcast:0 };
@@ -2124,7 +2473,7 @@ function p2pHandleHost(me,m){
     case 'join': break;
     case 'config': case 'setConfig': {
       if(me.id!==room.hostId) return;
-      room.mode=m.mode; room.killTarget=m.killTarget;
+      room.mode=m.mode; room.killTarget=Math.max(1,Math.min(999,Math.round(m.killTarget||10)));
       if(m.botsTeam1!==undefined) room.botsTeam1=m.botsTeam1;
       if(m.botsTeam2!==undefined) room.botsTeam2=m.botsTeam2;
       room.snowmenCount=(room.botsTeam1||0)+(room.botsTeam2||0);
@@ -2145,13 +2494,13 @@ function p2pHandleHost(me,m){
         const ids=[...room.players.keys()];
         room.patientZeroId=ids[Math.floor(Math.random()*ids.length)];
         room.survivalStart=Date.now(); room.survivalDuration=180000; room.lastTimerBroadcast=0;
-        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; p.isInfected=(p.id===room.patientZeroId); }
+        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; p.isInfected=(p.id===room.patientZeroId); p.shieldUntil=Date.now()+1500; }
         p2pBroadcast(room,{type:'start',patientZeroId:room.patientZeroId});
         p2pSendRoster(room);
         if(p2pSurvivalTimer) clearInterval(p2pSurvivalTimer);
         p2pSurvivalTimer=setInterval(()=>{ if(p2pRoom&&p2pRoom.state==='playing'&&p2pRoom.mode==='survival') p2pCheckSurvivalWin(p2pRoom); },1000);
       } else {
-        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; }
+        for(const p of room.players.values()){ p.kills=0; p.deaths=0; p.alive=true; p.health=100; p.shieldUntil=Date.now()+1500; }
         p2pBroadcast(room,{type:'start'});
         p2pSendRoster(room);
       }
@@ -2171,7 +2520,7 @@ function p2pHandleHost(me,m){
       break;
     }
     case 'snowball': {
-      p2pBroadcast(room,{type:'snowball',from:me.id,pos:m.pos,vel:m.vel,infected:room.mode==='survival'&&me.isInfected,ballId:m.ballId||null},me);
+      p2pBroadcast(room,{type:'snowball',from:me.id,pos:m.pos,vel:m.vel,infected:room.mode==='survival'&&me.isInfected,ballId:m.ballId||null,dmg:m.dmg||12},me);
       break;
     }
     case 'magnetCatch': {
@@ -2180,8 +2529,8 @@ function p2pHandleHost(me,m){
       break;
     }
     case 'hit': p2pHit(me,m); break;
-    case 'died': me.alive=false; p2pBroadcast(room,{type:'died',id:me.id},me); break;
-    case 'respawn': me.alive=true; me.health=100; p2pBroadcast(room,{type:'respawn',id:me.id,pos:m.pos},me); break;
+    case 'died': p2pDied(me,m); break;
+    case 'respawn': me.alive=true; me.health=100; me.shieldUntil=Date.now()+1500; p2pBroadcast(room,{type:'respawn',id:me.id,pos:m.pos},me); break;
     case 'snowmanState': { if(me.id!==room.hostId) return; p2pBroadcast(room,{type:'snowmanState',snowmen:m.snowmen},me); break; }
     case 'snowmanHit': case 'hitSnowman': p2pBroadcast(room,{type:'snowmanHit',idx:m.idx,damage:m.damage,byId:me.id}); break;
     case 'wall': p2pBroadcast(room,{type:'wall',from:me.id,pos:m.pos,yaw:m.yaw},me); break;
@@ -2189,10 +2538,43 @@ function p2pHandleHost(me,m){
     case 'wallHit': p2pBroadcast(room,{type:'wallHit',from:me.id,pos:m.pos}); break;
   }
 }
+// victim-authoritative death report (P2P): award the kill, broadcast, schedule respawn
+function p2pDied(me,m){
+  const room=p2pRoom; if(!room||room.state!=='playing') return;
+  if(!me.alive) return; // already dead — ignore duplicates
+  me.alive=false; me.deaths++;
+  const killer=m.killerId?room.players.get(m.killerId):null;
+  if(killer&&killer.id!==me.id) killer.kills++;
+  p2pBroadcast(room,{type:'kill',victimId:me.id,killerId:killer?killer.id:null,killerName:killer?killer.name:null});
+  p2pSendRoster(room);
+  p2pCheckWin(room);
+  const isSurv=room.mode==='survival';
+  if(isSurv){
+    if(m.asInfected){ // a bot snowman killed a human — convert them
+      me.isInfected=true;
+      p2pBroadcast(room,{type:'convert',victimId:me.id,killerId:null,killerName:'Snowman'});
+      p2pSendRoster(room);
+    } else if(me.isInfected){ // a human killed an infected player — they respawn as human
+      me.isInfected=false;
+    }
+  }
+  const delay=isSurv?2000:5000;
+  setTimeout(()=>{
+    if(p2pRoom===room&&room.state==='playing'&&room.players.has(me.id)){
+      me.alive=true; me.health=100; me.shieldUntil=Date.now()+1500;
+      const asInfected=isSurv?!!me.isInfected:undefined;
+      p2pBroadcast(room,{type:'respawn',id:me.id,asInfected});
+      p2pSendRoster(room);
+      if(isSurv) p2pCheckSurvivalWin(room);
+    }
+  },delay);
+}
 function p2pHit(me,m){
   const room=p2pRoom; if(!room||room.state!=='playing') return;
   const tgt=room.players.get(m.targetId);
   if(!tgt||!tgt.alive) return;
+  // teams mode: no friendly fire between teammates
+  if(room.mode==='teams'){ const at=me.team||0, tt=tgt.team||0; if(at&&tt&&at===tt) return; }
   if(room.mode==='survival'){
     const attacker=m.attackerId?room.players.get(m.attackerId):me;
     if(!attacker||!attacker.isInfected) return;
@@ -2200,10 +2582,12 @@ function p2pHit(me,m){
     tgt.isInfected=true; tgt.alive=false;
     p2pBroadcast(room,{type:'convert',victimId:tgt.id,killerId:attacker.id,killerName:attacker.name});
     p2pSendRoster(room);
-    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; p2pBroadcast(room,{type:'respawn',id:tgt.id,asInfected:true}); } },2000);
+    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; tgt.shieldUntil=Date.now()+1500; p2pBroadcast(room,{type:'respawn',id:tgt.id,asInfected:true}); } },2000);
     p2pCheckSurvivalWin(room);
     return;
   }
+  // spawn shield: newly (re)spawned players are invincible for 1.5s (normal modes)
+  if(tgt.shieldUntil && Date.now()<tgt.shieldUntil) return;
   if(m.snowLaunch){
     const key=me.id+'_'+tgt.id; const now=Date.now();
     if(!room.snowVolley||room.snowVolley.key!==key||now-room.snowVolley.start>3000){ room.snowVolley={key,start:now,maxDmg:tgt.health*0.5,dealt:0}; }
@@ -2219,7 +2603,7 @@ function p2pHit(me,m){
     p2pBroadcast(room,{type:'kill',victimId:tgt.id,killerId:me.id,killerName:me.name});
     p2pSendRoster(room);
     p2pCheckWin(room);
-    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; p2pBroadcast(room,{type:'respawn',id:tgt.id}); } },5000);
+    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; tgt.shieldUntil=Date.now()+1500; p2pBroadcast(room,{type:'respawn',id:tgt.id}); } },5000);
   } else {
     p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id});
   }
@@ -2282,7 +2666,10 @@ function handleMPMsg(m){
       mpState='playing'; mpPendingAction=null; startMpGame(); break;
     case 'pstate': {
       const rp=remotePlayers.get(m.id);
-      if(rp){rp.pos.set(m.pos[0],m.pos[1],m.pos[2]);rp.yaw=m.yaw;rp.alive=m.alive;}
+      if(rp){
+        if(!rp.alive && m.alive){ rp.shieldUntilRemote=Date.now()+1500; } // remote just respawned → shield bubble
+        rp.pos.set(m.pos[0],m.pos[1],m.pos[2]);rp.yaw=m.yaw;rp.alive=m.alive;
+      }
       break;
     }
     case 'snowball': {
@@ -2291,7 +2678,7 @@ function handleMPMsg(m){
       mesh.position.set(m.pos[0],m.pos[1],m.pos[2]);scene.add(mesh);
       // survival: infected flag comes from the relay
       const fromInfected = mpConfig.mode==='survival' && m.infected;
-      projectiles.push({mesh,vel:new THREE.Vector3(m.vel[0],m.vel[1],m.vel[2]),from:'snowman',life:0,radius:0.25,ownerId:m.from,infected:fromInfected,ballId:m.ballId});
+      projectiles.push({mesh,vel:new THREE.Vector3(m.vel[0],m.vel[1],m.vel[2]),from:'remote',life:0,radius:0.25,ownerId:m.from,infected:fromInfected,ballId:m.ballId,dmg:m.dmg||12});
       break;
     }
     case 'magnetCatch': {
@@ -2302,11 +2689,13 @@ function handleMPMsg(m){
       break;
     }
     case 'damage': {
-      if(m.id===myPlayerId){state.health=m.health;state.lastDamageTime=clock.getElapsedTime();flashHit();updateHUD();}
+      if(m.id===myPlayerId){ if(!shieldActive()){ state.health=m.health; state.lastDamageTime=clock.getElapsedTime(); flashHit(); playSound('player_hurt'); updateHUD(); } }
+      // reward the attacker for confirmed hits so MP earns upgrade money
+      if(m.byId===myPlayerId){ awardMoney(2,'+2'); }
       const rp=remotePlayers.get(m.id);if(rp){
         rp.alive=true;
         // flash red for 0.2s
-        if(rp.body && !rp.isSnowman){
+        if(rp.body){
           rp.body.material.emissive.setRGB(0.8, 0.1, 0.1);
           rp.body.material.emissiveIntensity = 1;
           setTimeout(()=>{ if(rp.body){ rp.body.material.emissive.setRGB(0,0,0); rp.body.material.emissiveIntensity=0; } }, 200);
@@ -2315,15 +2704,17 @@ function handleMPMsg(m){
       break;
     }
     case 'kill': {
-      if(m.victimId===myPlayerId){ onMpDeath(); }
-      if(m.killerId===myPlayerId){ state.kills++; updateHUD(); }
+      if(m.victimId===myPlayerId){ if(!mpDead&&!shieldActive()) onMpDeath(); } // skip if I already reported my death
+      if(m.killerId===myPlayerId){ state.kills++; awardMoney(50,'+50 Player Kill!'); playSound('kill_player'); updateHUD(); }
+      else if(m.victimId!==myPlayerId){ playSound('kill_player_far'); }
       const rp=remotePlayers.get(m.victimId);if(rp)rp.alive=false;
       updateScoreboard();
       break;
     }
     case 'convert': {
-      // survival: a player was converted to snowman
+      // survival: a human was FROZEN (killed) by a snowman — now they turn into a snowman
       if(m.victimId===myPlayerId){
+        if(shieldActive()) break; // can't be converted while spawn-shielded
         // I got converted
         mpInfected=true;
         mpDead=true;
@@ -2345,7 +2736,12 @@ function handleMPMsg(m){
       if(m.id===myPlayerId){
         onMpRespawn(m.asInfected||false);
       } else {
-        const rp=remotePlayers.get(m.id);if(rp){rp.alive=true;}
+        const rp=remotePlayers.get(m.id);
+        if(rp){ rp.alive=true; rp.shieldUntilRemote=Date.now()+1500;
+          // survival: rebuild the remote visual when infection state changes on respawn
+          if(m.asInfected===true&&!rp.isSnowman){ convertRemoteToSnowman(rp); }
+          if(m.asInfected===false&&rp.isSnowman){ buildHumanBody(rp); drawNameTag(rp); rp.isSnowman=false; }
+        }
       }
       break;
     }
@@ -2374,6 +2770,24 @@ function handleMPMsg(m){
       if(m.from !== myPlayerId){ const w=findWallNear(m.pos); if(w) damageWall(w, 1, true); }
       break;
     }
+    case 'snowmanHit': {
+      // another player hit an MP snowman (relayed by the server/P2P host)
+      if(m.byId === myPlayerId) break; // I already applied it locally
+      mpSnowmanFlash(m.idx);
+      playSound('hit_snowman_far');
+      if(isHost){
+        // authoritative: apply the reported damage
+        const mm=mpSnowmen[m.idx]; if(!mm||!mm.alive) break;
+        mm.health-=m.damage;
+        if(mm.health<=0){
+          mm.alive=false; mm.health=0;
+          const sm=mpSnowmenMeshes[m.idx];
+          if(sm){sm.frozen=true;sm.group.visible=false;clearSnowmanFlash(sm);spawnPoof(sm.group.position.clone().setY(1.5),36);}
+          setTimeout(()=>respawnMpSnowman(m.idx),6000);
+        }
+      }
+      break;
+    }
     case 'snowmanState': applyMpSnowmanState(m.snowmen); break;
     case 'win': showWinScreen(m); break;
     case 'returnLobby': mpState='lobby'; mpInfected=false; showScreen('lobby-screen'); break;
@@ -2398,8 +2812,10 @@ function updateTeamButtons(){
   $('team-red').style.opacity = t===2 ? '1' : '.5';
   $('team-none').style.opacity = t===0 ? '1' : '.5';
 }
+// ---- Kill target config (typed by the host, clamped 1–999) ----
 function sendConfig(){
-  sendWS({type:'config',mode:$('cfg-mode').value,killTarget:+$('cfg-kills').value,botsTeam1:+$('cfg-bots1').value,botsTeam2:+$('cfg-bots2').value});
+  const kt=Math.max(1,Math.min(999,Math.round(+$('cfg-kills').value||10)));
+  sendWS({type:'config',mode:$('cfg-mode').value,killTarget:kt,botsTeam1:+$('cfg-bots1').value,botsTeam2:+$('cfg-bots2').value});
 }
 function updateLobbyRoster(){
   const el=$('lobby-players'); el.innerHTML='';
@@ -2412,7 +2828,7 @@ function updateLobbyRoster(){
 }
 function updateScoreboard(){
   const sb=$('sb-body'); if(!mpRoster.length){$('scoreboard').style.display='none';return;}
-  $('scoreboard').style.display='block';
+  // content only — visibility is controlled by holding Tab
   sb.innerHTML='';
   const isSurvival = mpConfig.mode==='survival';
   let sorted;
@@ -2442,12 +2858,12 @@ function startMpGame(){
   for(const u of Object.values(upgrades)) u.level=0;
   state.kills=0;state.deaths=0;state.ammo=upgrades.startAmmo.value();state.health=upgrades.maxHealth.value();state.mpAlive=true;mpDead=false;state.gameOver=false;
   player.pos.set(0,1.7,10);player.vel.set(0,0,0);player.yaw=Math.PI;player.pitch=0;player.feetY=0;player.vy=0;player.onGround=true;
-  // create remote player meshes from roster
+  // create remote player meshes from roster (humans; snowman form only for infected in survival)
   for(const p of mpRoster){
     if(p.id===myPlayerId) continue;
-    const rp=makeRemotePlayer(p.name,p.team);drawNameTag(rp);
-    // survival: if this player is already infected, show as snowman
-    if(mpConfig.mode==='survival' && p.isInfected){ convertRemoteToSnowman(rp); }
+    const infectedAtStart = mpConfig.mode==='survival' && p.isInfected;
+    const rp=makeRemotePlayer(p.name,p.team,infectedAtStart);
+    rp.shieldUntilRemote = Date.now()+1500; // everyone spawns shielded at round start
     remotePlayers.set(p.id,rp);
   }
   // host spawns snowmen (not in survival mode — players ARE the snowmen)
@@ -2461,11 +2877,14 @@ function startMpGame(){
   $('infected-banner').style.display = (isSurvival && mpInfected) ? 'block' : 'none';
   $('human-banner').style.display = (isSurvival && !mpInfected) ? 'block' : 'none';
   showScreen(null);$('hud').style.display='block';updateHUD();updateScoreboard();
+  giveSpawnShield(); // everyone is briefly invincible at spawn
   state.started=true;
   renderer.domElement.requestPointerLock();
 }
 function onMpDeath(){
   state.mpAlive=false; mpDead=true; state.deaths++;
+  awardMoney(15,'+15 consolation');
+  playSound('death');
   $('respawn-overlay').style.display='block';
   mpRespawnAt=Date.now()+5000;
   // show upgrade shop accessible
@@ -2473,9 +2892,13 @@ function onMpDeath(){
   updateHUD();
 }
 function onMpRespawn(asInfected){
+  // if the player is browsing the upgrade shop, don't yank them out — queue the respawn
+  if(mpShopOpen){ mpPendingRespawn=true; mpPendingRespawnInfected=(asInfected===undefined?false:asInfected); return; }
   state.mpAlive=true;mpDead=false;state.health=upgrades.maxHealth.value();state.ammo=upgrades.startAmmo.value();
   state.paused=false; $('pause-screen').style.display='none';
   resetAbilityCooldowns();
+  giveSpawnShield(); // 1.5s blue spawn shield
+  playSound('respawn');
   if(asInfected!==undefined) mpInfected=asInfected;
   player.pos.set((Math.random()*2-1)*20,1.7,(Math.random()*2-1)*20);player.vel.set(0,0,0);player.feetY=0;player.vy=0;
   $('respawn-overlay').style.display='none';
@@ -2494,23 +2917,45 @@ function showWinScreen(m){
   $('survival-timer').style.display='none';
   $('infected-banner').style.display='none';
   $('human-banner').style.display='none';
+  let iWon=false;
   if(m.survivalResult==='humans'){
-    const iWon = !mpInfected;
+    iWon = !mpInfected;
     $('win-title').textContent = iWon ? 'HUMANS SURVIVED!' : 'SNOWMEN FAILED!';
     $('win-title').style.color = iWon ? '#4dff8a' : '#ff6b6b';
     $('win-sub').textContent = iWon ? 'You survived 3 minutes!' : 'The humans outlasted you';
   } else if(m.survivalResult==='snowman'){
-    const iWon = mpInfected;
+    iWon = mpInfected;
     $('win-title').textContent = iWon ? 'SNOWMAN VICTORY!' : 'YOU GOT FROZEN!';
     $('win-title').style.color = iWon ? '#4dff8a' : '#ff6b6b';
     $('win-sub').textContent = (m.winnerName||'Snowman')+' infected everyone!';
   } else {
     $('win-title').style.color='#4dff8a';
+    iWon = m.team ? (m.team===myTeamOf()) : (m.winnerId===myPlayerId);
     $('win-title').textContent = m.team ? (m.team===1?'BLUE TEAM WINS!':'RED TEAM WINS!') : (m.winnerName+' WINS!');
     $('win-sub').textContent = 'First to '+mpConfig.killTarget+' kills';
   }
+  // victory bonus + sounds
+  if(iWon){ awardMoney(100,'+100 Victory!'); playSound('win'); }
+  else playSound('lose');
+  // final leaderboard
+  const wb=$('win-board');
+  wb.innerHTML='';
+  const isSurvival=(mpConfig.mode==='survival');
+  const sorted=[...mpRoster].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths);
+  sorted.forEach((p,i)=>{
+    const row=document.createElement('div');
+    row.className='wb-row'+(p.id===myPlayerId?' me':'');
+    const medal=['1st','2nd','3rd'][i]||(i+1)+'th';
+    const right=isSurvival ? (p.isInfected?'SNOWMAN':'HUMAN') : p.kills+' kills · '+p.deaths+' deaths';
+    row.innerHTML='<span class="wb-name">'+medal+' '+p.name+'</span><span>'+right+'</span>';
+    wb.appendChild(row);
+  });
   showScreen('win-screen');
   document.exitPointerLock();
+}
+function myTeamOf(){
+  const me=mpRoster.find(p=>p.id===myPlayerId);
+  return me ? me.team : 0;
 }
 
 // ---- Death (SP) ----
@@ -2518,6 +2963,12 @@ function spGameOver(){
   state.gameOver=true; document.exitPointerLock();
   state.paused=false; $('pause-screen').style.display='none';
   state.money+=state.score;
+  playSound('death');
+  // track best score for the top scores strip
+  try{
+    const best=+(localStorage.getItem('ss_best_sp')||0);
+    if(state.score>best) localStorage.setItem('ss_best_sp',String(state.score));
+  }catch(e){}
   $('death-title').textContent='YOU GOT FROZEN';
   $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Hits: <b>'+state.hits+'</b>';
   $('death-buttons').innerHTML='';
@@ -2545,7 +2996,10 @@ function togglePause(){
 function goHome(){
   // reset everything
   state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;mpPendingAction=null;
+  mpShopOpen=false;mpPendingRespawn=false;
   gameMode='sp';   // leave mp mode so the socket onclose doesn't start a reconnect loop on the home screen
+  spawnShieldT=0; if(playerShield) playerShield.visible=false;
+  const sbEl=$('scoreboard'); if(sbEl) sbEl.style.display='none';
   state.paused=false; $('pause-screen').style.display='none';
   resetAbilityCooldowns();
   for(const id of remotePlayers.keys()){const rp=remotePlayers.get(id);scene.remove(rp.group);}remotePlayers.clear();
@@ -2561,6 +3015,7 @@ function goHome(){
 
 // ---- Upgrade shop ----
 function showUpgradeShop(isMpRespawn){
+  mpShopOpen=!!isMpRespawn;
   $('hud').style.display='none';
   $('death-screen').style.display='none';
   $('upgrade-screen').style.display='flex';
@@ -2575,8 +3030,13 @@ function showUpgradeShop(isMpRespawn){
   playAgainBtn.onclick = null;
   $('upgrade-done').onclick=()=>{
     if(isMpRespawn){
+      mpShopOpen=false;
       $('upgrade-screen').style.display='none';
-      if(mpDead){$('hud').style.display='block';$('respawn-overlay').style.display='block';}
+      if(mpPendingRespawn){
+        // respawn was queued while shopping — do it now
+        mpPendingRespawn=false;
+        onMpRespawn(mpPendingRespawnInfected);
+      } else if(mpDead){$('hud').style.display='block';$('respawn-overlay').style.display='block';}
     } else {
       $('upgrade-screen').style.display='none';
       // go to death screen with homepage option
@@ -2628,41 +3088,89 @@ function renderUpgrades(){
     sl.oninput=()=>{ state.launchSpread=parseFloat(sl.value); card.querySelector('#ls-val').textContent=state.launchSpread.toFixed(2)+' — '+spreadWord(); };
   }
   $('upgrade-money').textContent=state.money;
-  c.querySelectorAll('.buy-btn').forEach(b=>{if(!b.disabled)b.onclick=()=>{const u=upgrades[b.dataset.key];if(u.level>=u.max)return;const cost=upgradeCost(u);if(state.money<cost)return;state.money-=cost;u.level++;renderUpgrades();};});
+  c.querySelectorAll('.buy-btn').forEach(b=>{if(!b.disabled)b.onclick=()=>{const u=upgrades[b.dataset.key];if(u.level>=u.max)return;const cost=upgradeCost(u);if(state.money<cost)return;state.money-=cost;u.level++;playSound('upgrade');renderUpgrades();};});
 }
 
 // ---- Player hit ----
+function applyLocalDamage(dmg){
+  state.health-=dmg; flashHit(); playSound('player_hurt'); state.lastDamageTime=clock.getElapsedTime(); updateHUD();
+}
+// report my death to the server/P2P host — it awards the kill, broadcasts, and schedules the respawn
+function reportDied(opts){
+  if(mpDead) return;
+  opts=opts||{};
+  state.health=0; state.mpAlive=false; mpDead=true; state.deaths++;
+  awardMoney(15,'+15 consolation');
+  playSound('death');
+  state.paused=false; $('pause-screen').style.display='none';
+  $('respawn-overlay').style.display='block';
+  const isSurv=mpConfig.mode==='survival';
+  const delay=isSurv?2000:5000;
+  mpRespawnAt=Date.now()+delay;
+  const tEl=$('respawn-timer'); if(tEl) tEl.textContent=isSurv?'2':'5';
+  sendWS({type:'died',asInfected:!!opts.asInfected,killerId:opts.killerId||null});
+  setTimeout(()=>{ if(mpDead) showUpgradeShop(true); },300);
+  updateHUD(); updateScoreboard();
+}
+// a bot snowman's snowball hit me
 function onPlayerHit(p){
   if(gameMode==='mp'){
-    // survival: if hit by an infected player's snowball and I'm human, tell server to convert me
+    // spawn shield: snowballs bounce off without damage for 1.5s after spawning
+    if(shieldActive()){ spawnPoof(p.mesh.position.clone(),10); return; }
     if(mpConfig.mode==='survival'){
-      if(mpInfected) return; // infected players don't take damage
-      if(p.infected && p.ownerId && p.ownerId!==myPlayerId){
-        flashHit();
-        sendWS({type:'hit',targetId:myPlayerId,attackerId:p.ownerId,damage:0});
-        return;
-      }
-      // non-infected snowballs do nothing in survival
+      if(mpInfected) return; // bot snowmen are allies — their balls can't hurt a snowman
+      // bot snowman ball hurts a human — and only a KILL converts them into a snowman
+      applyLocalDamage(12);
+      if(state.health<=0){ reportDied({asInfected:true}); }
       return;
     }
-    // normal MP: apply damage locally (snowman hits)
-    flashHit();
-    state.health-=12; state.lastDamageTime=clock.getElapsedTime(); updateHUD();
-    if(state.health<=0){state.health=0; onMpDeathLocal();}
+    // ffa/teams: bot snowman hits
+    applyLocalDamage(12);
+    if(state.health<=0){ reportDied({}); }
   } else {
-    state.health-=12; flashHit(); state.lastDamageTime=clock.getElapsedTime(); updateHUD();
+    state.health-=12; flashHit(); playSound('player_hurt'); state.lastDamageTime=clock.getElapsedTime(); updateHUD();
     if(state.health<=0){state.health=0; spGameOver();}
   }
 }
-function onMpDeathLocal(){
-  // died from snowman in MP — tell server we died (no killer). For simplicity, just do respawn locally.
-  if(mpDead)return;
-  state.mpAlive=false;mpDead=true;state.deaths++;
-  state.paused=false; $('pause-screen').style.display='none';
-  $('respawn-overlay').style.display='block';mpRespawnAt=Date.now()+5000;
-  setTimeout(()=>{ if(mpDead) showUpgradeShop(true); },300);
-  // auto-respawn after 5s
-  setTimeout(()=>{ if(mpDead) onMpRespawn(); },5000);
+// another player's snowball hit me — I apply their exact relayed damage ONCE (respects my maxHealth/regen)
+function onRemoteBallHitMe(p){
+  if(gameMode!=='mp') return;
+  if(shieldActive()){ spawnPoof(p.mesh.position.clone(),10); return; }
+  const rp=remotePlayers.get(p.ownerId);
+  if(mpConfig.mode==='survival'){
+    if(mpInfected){
+      // I'm a snowman — human snowballs can now KILL me (respawn as human); bot snowmen are allies
+      if(p.infected) return;
+      applyLocalDamage(p.dmg||12);
+      if(state.health<=0){ reportDied({asInfected:false}); }
+    } else {
+      // I'm human — human snowballs are harmless; infected snowballs hurt, a KILL converts me
+      if(p.from==='remote'&&!p.infected) return;
+      applyLocalDamage(p.dmg||12);
+      if(state.health<=0){
+        state.health=0;
+        if(p.from==='remote'){ sendWS({type:'hit',targetId:myPlayerId,attackerId:p.ownerId,damage:p.dmg||12}); }
+        else { reportDied({asInfected:true}); } // bot snowman froze me → server converts me
+      }
+    }
+    return;
+  }
+  // ffa / teams
+  if(mpConfig.mode==='teams'&&rp){ const mt=myTeamOf(),at=rp.team||0; if(mt&&at&&mt===at){ spawnPoof(p.mesh.position.clone(),8); return; } }
+  applyLocalDamage(p.dmg||12);
+  if(state.health<=0){ reportDied({killerId:p.ownerId}); }
+}
+function onMpDeathLocal(){ reportDied({}); } // legacy alias
+
+// ---- Money cheat: press ] → +100000 Snow Coins (2s cooldown) ----
+let cheatCdEnd = 0;
+function tryMoneyCheat(){
+  const now = performance.now();
+  if(now < cheatCdEnd) return;
+  if(keys['BracketRight']!==true) return;
+  cheatCdEnd = now + 2000;
+  awardMoney(100000,'+100000 (cheat)');
+  playSound('upgrade');
 }
 
 // ---- Input ----
@@ -2670,6 +3178,17 @@ function setupInput(){
   // Q shows wall preview while held; C confirms wall. F fires magnet. G fires snow launch.
   addEventListener('keydown',e=>{
     if(e.code==='Escape'&&state.started&&!state.gameOver&&!mpDead){ togglePause(); return; }
+    if(e.code==='KeyM'&&!e.repeat){ toggleAudio(); return; }
+    if(e.code==='Tab'){ // hold Tab to show the centered leaderboard
+      e.preventDefault();
+      if(gameMode==='mp'&&state.started&&!state.gameOver&&mpState==='playing'){ updateScoreboard(); $('scoreboard').style.display='block'; }
+      return;
+    }
+    // cheat key — works even while paused (tracked before the pause gate)
+    if(e.code==='BracketRight'&&!e.repeat){
+      keys[e.code]=true;
+      tryMoneyCheat();
+    }
     if(state.paused) return; // ignore game input while paused
     keys[e.code]=true;
     if(e.code==='KeyE')tryGrabSnow();
@@ -2678,8 +3197,8 @@ function setupInput(){
     if(e.code==='KeyC'&&state.started&&!state.gameOver&&!mpDead){
       if(keys['KeyQ']){tryBuildWall();}
     }
-    if(e.code==='Space'&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;e.preventDefault();}});
-  addEventListener('keyup',e=>{keys[e.code]=false;});
+    if(e.code==='Space'&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;playSound('jump');e.preventDefault();}});
+  addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Tab'){const sb=$('scoreboard');if(sb)sb.style.display='none';}});
   const cv=renderer.domElement;
   cv.addEventListener('click',()=>{if(state.started&&!state.gameOver&&!mpDead&&!mouseLocked)cv.requestPointerLock();});
   document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===cv;});
@@ -2702,6 +3221,7 @@ function setupInput(){
   $('btn-singleplayer').onclick=()=>{$('setup-title').textContent='SINGLEPLAYER';$('setup-sub').textContent='Choose your difficulty';$('sp-setup').style.display='block';$('mp-setup').style.display='none';showScreen('setup-screen');};
   $('btn-multiplayer').onclick=()=>{$('setup-title').textContent='MULTIPLAYER';$('setup-sub').textContent='Create or join a room';$('sp-setup').style.display='none';$('mp-setup').style.display='block';showScreen('setup-screen');};
   $('setup-back').onclick=()=>showScreen('home-screen');
+  $('sound-btn').onclick=()=>toggleAudio();
   document.querySelectorAll('.diff-btn').forEach(b=>b.onclick=()=>startSinglePlayer(b.dataset.diff));
   $('pause-resume').onclick=()=>{ if(state.paused) togglePause(); };
   $('pause-home').onclick=()=>{ state.paused=false; $('pause-screen').style.display='none'; goHome(); };
@@ -2771,11 +3291,11 @@ function updateMinimap(){
   // clip to map area
   ctx.save();
   ctx.beginPath(); ctx.rect(mx(-WORLD_SIZE), my(-WORLD_SIZE), WORLD_SIZE*2*scale, WORLD_SIZE*2*scale); ctx.clip();
-  // snow piles (white dots, size based on stack count)
+  // snow piles (round white dots, size based on stack count)
   for(const s of snowStacks.values()){
     const sz = 1 + s.count * 0.5;
     ctx.fillStyle = s.count>=SNOW_COLLIDE_STACK ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)';
-    ctx.fillRect(mx(s.x)-sz/2, my(s.z)-sz/2, sz, sz);
+    ctx.beginPath(); ctx.arc(mx(s.x), my(s.z), sz*0.6, 0, Math.PI*2); ctx.fill();
   }
   // big mounds (blue circles)
   ctx.fillStyle='rgba(150,200,255,0.7)';
@@ -2853,7 +3373,8 @@ function animate(){
       if(keys._lmb && !mpDead && state.started && !state.gameOver && !keys['KeyQ']) throwSnowballFromPlayer();
       if(keys._rmb && !mpDead && state.started && !state.gameOver) tryGrabSnow();
     }
-    if(gameMode==='mp'){ updateRemotePlayers(dt); broadcastMpState(); updateScoreboard();
+    if(gameMode==='mp'){ updateRemotePlayers(dt); broadcastMpState(); updateSpawnShield(dt);
+      if($('scoreboard').style.display==='block') updateScoreboard(); // live refresh while Tab is held
       // respawn timer display
       if(mpDead){const r=Math.max(0,Math.ceil((mpRespawnAt-Date.now())/1000));$('respawn-timer').textContent=r;}
     }
@@ -2862,6 +3383,14 @@ function animate(){
   updateMinimap();
   renderer.render(scene,camera);
 }
+
+// ---- Debug handle for automated tests (module scope is not reachable from console) ----
+window.__dbg = {
+  get player(){ return player; }, get remotePlayers(){ return remotePlayers; },
+  get scene(){ return scene; }, get camera(){ return camera; }, get state(){ return state; },
+  get spawnShieldT(){ return spawnShieldT; },
+  convertRemote: (id)=>{ const rp=remotePlayers.get(id); if(rp) convertRemoteToSnowman(rp); return rp?rp.isSnowman:null; },
+};
 
 // ---- Boot ----
 init();
