@@ -1211,6 +1211,7 @@ function updateProjectiles(dt){
         if(rp.shieldUntilRemote&&Date.now()<rp.shieldUntilRemote){spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;} // spawn shield blocks it
         const dx=p.mesh.position.x-rp.pos.x,dz=p.mesh.position.z-rp.pos.z,dy=p.mesh.position.y-rp.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
         // victim-authoritative: the victim applies the damage and reports the kill — visual feedback only here
+        rp.hitFlash=1.0; // instant local feedback: the player I hit turns red for ~1s
         playHitSound(0.8);spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
       // MP: hit host-simulated snowmen
       if(gameMode==='mp'&&p.mesh.parent){for(let si=0;si<mpSnowmenMeshes.length;si++){const s=mpSnowmenMeshes[si];if(!s||s.frozen||s.spawning>0)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z,dy=p.mesh.position.y-s.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
@@ -2025,15 +2026,19 @@ function makeRemotePlayer(name,team,asSnowman){
   const shield=makeShieldMesh(); shield.position.y=1.6; shield.visible=false; g.add(shield);
   scene.add(g);
   const rp={group:g,bodyGroup,body:null,pos:new THREE.Vector3(),yaw:0,name,team,alive:true,lerp:new THREE.Vector3(),
-            isSnowman:false,nameTag:c,nameTex:t,nameSprite:sprite,shield,shieldUntil:0,shieldUntilRemote:0};
+            isSnowman:false,nameTag:c,nameTex:t,nameSprite:sprite,shield,shieldUntil:0,shieldUntilRemote:0,hitFlash:0};
   if(asSnowman) buildSnowmanBody(rp,true); else buildHumanBody(rp);
   drawNameTag(rp);
   return rp;
 }
 function clearBodyGroup(rp){
   while(rp.bodyGroup.children.length) rp.bodyGroup.remove(rp.bodyGroup.children[0]);
-  rp.body=null;
+  rp.body=null; rp.hitFlash=0;
 }
+// hit feedback: mark a remote player to glow red; updateRemotePlayers decays it over ~1s.
+// The coat material is shared between torso+arms (and the snowman mat across all 3 balls),
+// so tinting rp.body turns the whole body red.
+function flashRemotePlayer(rp){ if(rp) rp.hitFlash=1.0; }
 // winter-kid human body (team-colored coat + hat), facing the local +Z of bodyGroup
 function buildHumanBody(rp){
   clearBodyGroup(rp);
@@ -2100,6 +2105,16 @@ function updateRemotePlayers(dt){
       const on = rp.alive && rp.shieldUntilRemote && Date.now()<rp.shieldUntilRemote;
       rp.shield.visible = on;
       if(on) rp.shield.material.opacity = 0.22+0.1*Math.sin(clock.getElapsedTime()*8);
+    }
+    // red hit-flash: fade out over ~1 second (same tint style as the AI snowmen)
+    if(rp.hitFlash>0){
+      rp.hitFlash-=dt;
+      if(rp.body){
+        const f=Math.max(0,rp.hitFlash);
+        rp.body.material.emissive.setRGB(f,0,0);
+        rp.body.material.emissiveIntensity=f;
+      }
+      if(rp.hitFlash<=0){ rp.hitFlash=0; if(rp.body){ rp.body.material.emissive.setRGB(0,0,0); rp.body.material.emissiveIntensity=0; } }
     }
   }
 }
@@ -2694,12 +2709,7 @@ function handleMPMsg(m){
       if(m.byId===myPlayerId){ awardMoney(2,'+2'); }
       const rp=remotePlayers.get(m.id);if(rp){
         rp.alive=true;
-        // flash red for 0.2s
-        if(rp.body){
-          rp.body.material.emissive.setRGB(0.8, 0.1, 0.1);
-          rp.body.material.emissiveIntensity = 1;
-          setTimeout(()=>{ if(rp.body){ rp.body.material.emissive.setRGB(0,0,0); rp.body.material.emissiveIntensity=0; } }, 200);
-        }
+        flashRemotePlayer(rp); // victim glows red for ~1s on every client
       }
       break;
     }
