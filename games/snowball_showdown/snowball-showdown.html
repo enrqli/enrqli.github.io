@@ -160,11 +160,40 @@
   #joy-knob { position:absolute; width:56px; height:56px; left:50%; top:50%; transform:translate(-50%,-50%);
     border-radius:50%; background:rgba(180,220,255,.45); border:2px solid rgba(255,255,255,.55); pointer-events:none; }
   body.mobile-mode #ability-panel { display:none !important; }
-  body.mobile-mode #ammo-panel { top:auto !important; bottom:172px !important; left:24px !important; right:auto !important; transform:none !important; padding:8px 14px; }
-  body.mobile-mode #ammo-panel .big { font-size:22px; }
-  body.mobile-mode #grab-indicator { top:auto !important; bottom:242px !important; left:24px !important; transform:none !important; }
+  /* compact touch HUD: small health bar, small ammo badge at bottom-center */
+  body.mobile-mode #stats-panel { min-width:0 !important; padding:5px 9px !important; }
+  body.mobile-mode #stats-panel .label { font-size:9px !important; }
+  body.mobile-mode #stats-panel .value { font-size:13px !important; }
+  body.mobile-mode #health-bar-wrap { width:92px !important; height:6px !important; margin-top:1px !important; }
+  body.mobile-mode #ammo-panel { top:auto !important; bottom:10px !important; left:50% !important; right:auto !important; transform:translateX(-50%) !important; padding:4px 12px; }
+  body.mobile-mode #ammo-panel .big { font-size:16px; }
+  body.mobile-mode #ammo-panel .small { font-size:8px; margin-top:1px; letter-spacing:0; }
+  body.mobile-mode #grab-indicator { top:auto !important; bottom:64px !important; left:50% !important; transform:translateX(-50%) !important; }
   body.mobile-mode #minimap { width:90px !important; height:90px !important; bottom:auto !important; right:auto !important; top:118px !important; left:16px !important; }
   body.mobile-mode #score-panel { pointer-events:auto; }
+
+  /* ===== Settings screen ===== */
+  #settings-screen { background:rgba(4,10,22,.94); z-index:120; }
+  .settings-wrap { display:flex; flex-direction:column; gap:14px; width:min(480px,92vw); max-height:60vh; overflow-y:auto; }
+  .settings-card { background:rgba(255,255,255,.05); border:1px solid rgba(180,220,255,.3); border-radius:14px; padding:16px 20px; text-align:left; }
+  .settings-card h3 { margin:0 0 10px; font-size:13px; letter-spacing:2px; color:#b8e0ff; text-transform:uppercase; }
+  .set-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:7px 0; font-size:13.5px; flex-wrap:wrap; }
+  .set-row input[type=range] { flex:1; min-width:110px; max-width:170px; accent-color:#4da6ff; }
+  .kb-row { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:4px 0; font-size:13.5px; }
+  .kb-row .kb-key { min-width:92px; text-align:center; cursor:pointer; }
+  .kb-row .kb-key:hover { border-color:#ffe27a; color:#ffe27a; }
+  .kb-row .kb-key.listening { border-color:#ffe27a; color:#ffe27a; animation:kbPulse 1s infinite; }
+  .kb-row .kb-key.dup { border-color:#ff6b6b; color:#ff6b6b; }
+  @keyframes kbPulse { 50% { opacity:.55; } }
+
+  /* ===== Touch layout editor ===== */
+  #layout-editor { position:fixed; inset:0; z-index:300; display:none; background:rgba(2,8,18,.82); touch-action:none; }
+  #layout-editor .le-hint { position:absolute; top:14px; left:50%; transform:translateX(-50%); color:#b8e0ff; font-size:13px; letter-spacing:1px; text-align:center; white-space:nowrap; }
+  #le-highlight { position:absolute; border:2px dashed #ffe27a; border-radius:50%; pointer-events:none; box-shadow:0 0 12px rgba(255,226,122,.4); display:none; }
+  #le-bar { position:absolute; bottom:0; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); background:rgba(6,14,26,.95); border-top:1px solid rgba(180,220,255,.3); }
+  #le-bar #le-name { font-size:12px; letter-spacing:1px; color:#ffe27a; min-width:120px; text-align:center; }
+  #le-bar label { font-size:12px; opacity:.85; display:flex; align-items:center; gap:8px; }
+  #le-bar input[type=range] { width:150px; accent-color:#4da6ff; }
   /* small screens — menus and HUD scale down */
   @media (max-width:640px){
     h1.title { font-size:32px; }
@@ -213,8 +242,12 @@
         <p>Online arena</p>
       </button>
     </div>
-    <button class="btn ghost small" id="sound-btn" style="margin-top:16px;">SOUND: ON</button>
-    <div class="home-tip" id="home-tip">press M in game to toggle sound</div>
+    <div class="row" style="margin-top:16px;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn ghost small" id="sound-btn">SOUND: ON</button>
+      <button class="btn ghost small" id="settings-btn">SETTINGS</button>
+      <button class="btn ghost small fs-btn">FULLSCREEN: OFF</button>
+    </div>
+    <div class="home-tip" id="home-tip">customize keys &amp; touch controls in SETTINGS</div>
   </div>
 </div>
 
@@ -371,13 +404,27 @@
 </div>
 <div id="hit-flash"></div>
 
+<!-- ===== TOUCH LAYOUT EDITOR (mobile settings) ===== -->
+<div id="layout-editor">
+  <div class="le-hint">DRAG A CONTROL TO MOVE IT &mdash; TAP TO SELECT</div>
+  <div id="le-highlight"></div>
+  <div id="le-bar">
+    <span id="le-name">TOUCH A CONTROL</span>
+    <label>Size <input type="range" id="le-size" min="0.6" max="2" step="0.05" value="1"></label>
+    <button class="btn ghost small" id="le-cancel">CANCEL</button>
+    <button class="btn small" id="le-save">SAVE</button>
+  </div>
+</div>
+
 <!-- ===== PAUSE ===== -->
 <div id="pause-screen" class="screen flex" style="display:none;background:rgba(4,10,22,.78);">
   <h1 class="title">PAUSED</h1>
   <div class="subtitle" id="pause-sub"></div>
-  <div class="row" style="margin-top:26px;">
+  <div class="row" style="margin-top:26px;flex-wrap:wrap;">
     <button class="btn green" id="pause-resume">RESUME</button>
     <button class="btn ghost" id="pause-controls">CONTROLS</button>
+    <button class="btn ghost" id="pause-settings">SETTINGS</button>
+    <button class="btn ghost fs-btn">FULLSCREEN</button>
     <button class="btn ghost" id="pause-home">HOME</button>
   </div>
 </div>
@@ -386,18 +433,48 @@
 <div id="controls-screen" class="screen flex" style="display:none;">
   <h1 class="title">CONTROLS</h1>
   <div class="controls-card">
-    <div class="ctl-row"><span>Grab / pick up snow</span><span><span class="key">E</span> or <span class="key">RMB</span></span></div>
+    <div class="ctl-row"><span>Move</span><span><span class="key" data-kb="forward">W</span> <span class="key" data-kb="left">A</span> <span class="key" data-kb="back">S</span> <span class="key" data-kb="right">D</span></span></div>
+    <div class="ctl-row"><span>Grab / pick up snow</span><span><span class="key" data-kb="grab">E</span> or <span class="key">RMB</span></span></div>
     <div class="ctl-row"><span>Throw snowball</span><span class="key">LMB</span></div>
-    <div class="ctl-row"><span>Build snow wall</span><span>hold <span class="key">Q</span> + <span class="key">C</span></span></div>
-    <div class="ctl-row"><span>Magnet pull</span><span class="key">F</span></div>
-    <div class="ctl-row"><span>Snow Launch barrage</span><span class="key">G</span></div>
-    <div class="ctl-row"><span>Jump</span><span class="key">Space</span></div>
-    <div class="ctl-row"><span>Sprint</span><span class="key">Shift</span></div>
+    <div class="ctl-row"><span>Build snow wall</span><span>hold <span class="key" data-kb="wallHold">Q</span> + <span class="key" data-kb="wallPlace">C</span></span></div>
+    <div class="ctl-row"><span>Magnet pull</span><span class="key" data-kb="magnet">F</span></div>
+    <div class="ctl-row"><span>Snow Launch barrage</span><span class="key" data-kb="launch">G</span></div>
+    <div class="ctl-row"><span>Jump</span><span class="key" data-kb="jump">Space</span></div>
+    <div class="ctl-row"><span>Sprint</span><span class="key" data-kb="sprint">Shift</span></div>
     <div class="ctl-row"><span>Leaderboard (multiplayer)</span><span>hold <span class="key">Tab</span></span></div>
-    <div class="ctl-row"><span>Mute audio</span><span class="key">M</span></div>
-    <div class="ctl-row"><span>Pause</span><span><span class="key">P</span> or <span class="key">Esc</span></span></div>
+    <div class="ctl-row"><span>Mute audio</span><span class="key" data-kb="mute">M</span></div>
+    <div class="ctl-row"><span>Pause</span><span><span class="key" data-kb="pause">P</span> or <span class="key">Esc</span></span></div>
   </div>
-  <button class="btn ghost" id="controls-back" style="margin-top:24px;">BACK</button>
+  <div class="row" style="margin-top:24px;gap:12px;">
+    <button class="btn ghost" id="controls-back">BACK</button>
+    <button class="btn" id="controls-customize">CUSTOMIZE KEYS</button>
+  </div>
+</div>
+
+<!-- ===== SETTINGS (keybinds + touch) ===== -->
+<div id="settings-screen" class="screen flex" style="display:none;">
+  <h1 class="title">SETTINGS</h1>
+  <div class="settings-wrap">
+    <div class="settings-card">
+      <h3>Keyboard binds</h3>
+      <div id="kb-list"></div>
+      <div class="set-row" style="margin-top:10px;"><span style="opacity:.6;font-size:11.5px;">Click a key, then press the new key. Esc cancels.</span><button class="btn ghost small" id="kb-reset">RESET DEFAULTS</button></div>
+    </div>
+    <div class="settings-card" id="touch-card">
+      <h3>Touch controls</h3>
+      <div class="set-row"><span>Look sensitivity</span><input type="range" id="touch-sens" min="0.3" max="3" step="0.1" value="1"><span id="touch-sens-val" style="min-width:38px;text-align:right;">1.0&times;</span></div>
+      <div class="set-row"><span>Button layout</span>
+        <button class="btn ghost small" id="layout-edit">EDIT LAYOUT</button>
+        <button class="btn ghost small" id="layout-reset">RESET LAYOUT</button>
+      </div>
+      <div style="font-size:11px;opacity:.6;margin-top:6px;">Edit layout: drag a control to move it, select it and use the size slider.</div>
+    </div>
+    <div class="settings-card">
+      <h3>Display</h3>
+      <div class="set-row"><span>Fullscreen</span><button class="btn ghost small fs-btn">FULLSCREEN: OFF</button></div>
+    </div>
+  </div>
+  <button class="btn ghost" id="settings-back" style="margin-top:18px;">BACK</button>
 </div>
 
 <!-- ===== DEATH ===== -->
@@ -525,6 +602,56 @@ const keys = {};
 let mouseLocked=false, lastGrabTime=0, lastThrowTime=0, cameraGrabBob=0;
 let mobileMode=false;              // touch controls active (auto-detected)
 const joyVec={x:0,z:0};            // joystick vector, screen-space (z: up=forward)
+
+// ---- Custom keybinds (configured in SETTINGS, persisted) ----
+const KB_DEFAULTS = { forward:'KeyW', back:'KeyS', left:'KeyA', right:'KeyD', jump:'Space', sprint:'ShiftLeft', grab:'KeyE', wallHold:'KeyQ', wallPlace:'KeyC', magnet:'KeyF', launch:'KeyG', mute:'KeyM', pause:'KeyP' };
+const KB_LABELS = { forward:'Move forward', back:'Move back', left:'Move left', right:'Move right', jump:'Jump', sprint:'Sprint', grab:'Grab snow', wallHold:'Snow wall — aim (hold)', wallPlace:'Snow wall — place', magnet:'Magnet pull', launch:'Snow Launch barrage', mute:'Mute audio', pause:'Pause' };
+let keybinds = { ...KB_DEFAULTS };
+try { Object.assign(keybinds, JSON.parse(localStorage.getItem('ss_keybinds')||'{}')||{}); } catch(e){}
+function saveKeybinds(){ try{ localStorage.setItem('ss_keybinds', JSON.stringify(keybinds)); }catch(e){} }
+function boundActions(code){ const out=[]; for(const a in keybinds) if(keybinds[a]===code) out.push(a); return out; }
+function codeLabel(code){
+  if(!code) return '—';
+  const map={ Space:'SPACE', ShiftLeft:'L-SHIFT', ShiftRight:'R-SHIFT', ControlLeft:'L-CTRL', ControlRight:'R-CTRL', AltLeft:'L-ALT', AltRight:'R-ALT', Escape:'ESC', Tab:'TAB', Enter:'ENTER', CapsLock:'CAPS', Backquote:'`', BracketLeft:'[', BracketRight:']', Comma:',', Period:'.', Slash:'/', Semicolon:';', Quote:"'", Minus:'-', Equal:'=', Backslash:'\\' };
+  if(map[code]) return map[code];
+  return code.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Arrow/,'').replace(/^Numpad/,'NUM ').toUpperCase();
+}
+let kbListening=null; // action waiting for a key press in the settings screen
+
+// ---- Touch settings: look sensitivity + movable/resizable control layout ----
+let touchSens = 1;
+try { const v=parseFloat(localStorage.getItem('ss_touch_sens')); if(v>0) touchSens=Math.min(3,Math.max(0.3,v)); } catch(e){}
+const TOUCH_DEFAULTS={ 'joy-base':{w:132,h:132,fs:0,knob:56}, 'tb-throw':{w:88,h:88,fs:15}, 'tb-grab':{w:64,h:64,fs:11}, 'tb-jump':{w:64,h:64,fs:11}, 'tb-wall':{w:64,h:64,fs:11}, 'tb-magnet':{w:58,h:58,fs:10}, 'tb-launch':{w:58,h:58,fs:10} };
+const LE_ITEMS=['tb-throw','tb-grab','tb-jump','tb-wall','tb-magnet','tb-launch','joy-base'];
+let touchLayout=null;
+try { touchLayout=JSON.parse(localStorage.getItem('ss_touch_layout')||'null'); } catch(e){}
+function defaultTouchLayout(){
+  const iw=innerWidth, ih=innerHeight;
+  const c={ 'joy-base':[90,ih-92], 'tb-throw':[iw-66,ih-68], 'tb-grab':[iw-156,ih-60], 'tb-jump':[iw-64,ih-156], 'tb-wall':[iw-152,ih-144], 'tb-magnet':[iw-69,ih-229], 'tb-launch':[iw-145,ih-225] };
+  const out={}; for(const id of LE_ITEMS) out[id]={ x:c[id][0]/iw, y:c[id][1]/ih, s:1 };
+  return out;
+}
+function applyTouchLayout(){
+  const src=touchLayout; if(!src) return;
+  for(const id of LE_ITEMS){
+    const el=$(id), cfg=src[id]; if(!el||!cfg) continue;
+    const d=TOUCH_DEFAULTS[id], w=Math.round(d.w*cfg.s), h=Math.round(d.h*cfg.s);
+    el.style.width=w+'px'; el.style.height=h+'px';
+    if(d.fs) el.style.fontSize=Math.max(8,Math.round(d.fs*cfg.s))+'px';
+    el.style.right='auto'; el.style.bottom='auto';
+    el.style.left=Math.max(0,Math.round(cfg.x*innerWidth-w/2))+'px';
+    el.style.top=Math.max(0,Math.round(cfg.y*innerHeight-h/2))+'px';
+    if(id==='joy-base'){ const kn=$('joy-knob'); if(kn){ kn.style.width=Math.round(d.knob*cfg.s)+'px'; kn.style.height=Math.round(d.knob*cfg.s)+'px'; } }
+  }
+}
+function clearLayoutStyles(){
+  for(const id of LE_ITEMS){
+    const el=$(id); if(!el) continue;
+    ['width','height','fontSize','left','top','right','bottom'].forEach(p=>el.style[p]='');
+  }
+  const kn=$('joy-knob'); if(kn){ kn.style.width=''; kn.style.height=''; }
+}
+addEventListener('resize',()=>{ if(touchLayout) applyTouchLayout(); });
 
 const $ = id => document.getElementById(id);
 const SNOW_MOUND_GEO = (function(){const g=new THREE.SphereGeometry(0.55,10,8);g.scale(1,0.8,1);return g;})();
@@ -1813,7 +1940,7 @@ function updateHighlights(){
     grabHighlightWire.visible = false;
   }
   // wall preview — only show when holding Q and have enough ammo
-  if(state.started && !state.gameOver && !mpDead && keys['KeyQ'] && state.ammo >= 10 && !buildState){
+  if(state.started && !state.gameOver && !mpDead && keys[keybinds.wallHold] && state.ammo >= 10 && !buildState){
     const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     const pos = player.pos.clone().addScaledVector(fwd, 5);
     pos.y = getGroundHeight(pos.x, pos.z) + 3.0;
@@ -1829,7 +1956,7 @@ function updateHighlights(){
     wallPreview.visible = false;
   }
   // magnet targeting circle — show when holding F and magnet is unlocked
-  if(state.started && !state.gameOver && !mpDead && upgrades.magnet.level && keys['KeyF']){
+  if(state.started && !state.gameOver && !mpDead && upgrades.magnet.level && (keys[keybinds.magnet]||keys._magnetHeld)){
     const range = upgrades.magnetRange.value();
     magnetTargetCircle.position.set(player.pos.x, 0.05, player.pos.z);
     magnetTargetCircle.scale.setScalar(range);
@@ -2096,10 +2223,10 @@ function updatePlayer(dt){
   const fwd=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
   const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
   const move=new THREE.Vector3();
-  if(keys['KeyW'])move.add(fwd);if(keys['KeyS'])move.sub(fwd);if(keys['KeyD'])move.add(right);if(keys['KeyA'])move.sub(right);
+  if(keys[keybinds.forward])move.add(fwd);if(keys[keybinds.back])move.sub(fwd);if(keys[keybinds.right])move.add(right);if(keys[keybinds.left])move.sub(right);
   // touch joystick — analog movement relative to the camera (z: up=forward)
   if(joyVec.x||joyVec.z){ move.addScaledVector(fwd,-joyVec.z); move.addScaledVector(right,joyVec.x); }
-  const sprint=keys['ShiftLeft']||keys['ShiftRight'];
+  const sprint=keys['ShiftLeft']||keys['ShiftRight']||keys[keybinds.sprint];
   const base=upgrades.speed.value(),sp=base*(sprint?player.sprintMul:1);
   const mag=move.length();
   if(mag>0){ if(mag>1)move.normalize(); move.multiplyScalar(sp); player.vel.x=move.x; player.vel.z=move.z; }else{player.vel.x*=0.7;player.vel.z*=0.7;}
@@ -3252,13 +3379,164 @@ function spGameOver(){
 }
 // ---- Controls page (opened from pause / death screens) ----
 let controlsReturn=null;
-function openControls(from){ controlsReturn=from; showScreen('controls-screen'); }
+function openControls(from){ controlsReturn=from; refreshKeyLabels(); showScreen('controls-screen'); }
 function closeControls(){
   $('controls-screen').style.display='none';
   if(controlsReturn==='pause'){ $('pause-screen').style.display='flex'; }
   else if(controlsReturn==='death'){ showScreen('death-screen'); }
   controlsReturn=null;
 }
+
+// ---- Fullscreen (PC + mobile) ----
+function fsElement(){ return document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||null; }
+function toggleFullscreen(){
+  if(fsElement()){
+    const x=document.exitFullscreen||document.webkitExitFullscreen; if(x){ try{ x.call(document); }catch(e){} }
+  } else {
+    const el=document.documentElement;
+    const rq=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+    try{ const p=rq&&rq.call(el); if(p&&p.catch)p.catch(()=>{}); }catch(e){}
+  }
+}
+function enterFullscreen(){ if(!fsElement()) toggleFullscreen(); }
+function updateFsButtons(){ const on=!!fsElement(); document.querySelectorAll('.fs-btn').forEach(b=>{ b.textContent='FULLSCREEN: '+(on?'ON':'OFF'); }); }
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>addEventListener(ev,updateFsButtons));
+
+// ---- Settings screen (keybinds + touch) ----
+let settingsReturn=null;
+function openSettings(from){
+  settingsReturn=from||'home';
+  buildKeybindList();
+  $('touch-card').style.display=mobileMode?'block':'none';
+  $('touch-sens').value=touchSens;
+  $('touch-sens-val').textContent=touchSens.toFixed(1)+'\u00d7';
+  updateFsButtons();
+  showScreen('settings-screen');
+}
+function closeSettings(){
+  if(kbListening) endBindCapture();
+  if(settingsReturn==='pause'){ showScreen('pause-screen'); }
+  else if(settingsReturn==='death'){ showScreen('death-screen'); }
+  else { showScreen('home-screen'); }
+  settingsReturn=null;
+}
+function buildKeybindList(){
+  const list=$('kb-list'); if(!list) return;
+  list.innerHTML='';
+  for(const act in KB_LABELS){
+    const row=document.createElement('div'); row.className='kb-row';
+    const lab=document.createElement('span'); lab.textContent=KB_LABELS[act];
+    const btn=document.createElement('span'); btn.className='key kb-key'; btn.dataset.act=act;
+    btn.textContent=codeLabel(keybinds[act]);
+    btn.onclick=()=>startBindCapture(act);
+    row.appendChild(lab); row.appendChild(btn); list.appendChild(row);
+  }
+}
+function startBindCapture(act){
+  kbListening=act;
+  document.querySelectorAll('.kb-key').forEach(b=>{
+    b.classList.remove('listening','dup');
+    if(b.dataset.act===act){ b.classList.add('listening'); b.textContent='PRESS A KEY'; }
+  });
+}
+function endBindCapture(){ kbListening=null; refreshKeyLabels(); }
+function refreshKeyLabels(){
+  document.querySelectorAll('.kb-key').forEach(b=>{ b.classList.remove('listening','dup'); if(b.dataset.act) b.textContent=codeLabel(keybinds[b.dataset.act]); });
+  document.querySelectorAll('[data-kb]').forEach(el=>{ el.textContent=codeLabel(keybinds[el.dataset.kb]); });
+}
+function assignBind(action,code){
+  for(const a in keybinds){ if(a!==action&&keybinds[a]===code){ flashDup(a); return false; } }
+  keybinds[action]=code; saveKeybinds(); return true;
+}
+function flashDup(action){
+  const b=document.querySelector('.kb-key[data-act="'+action+'"]');
+  if(b){ b.classList.add('dup'); b.textContent='ALREADY USED'; setTimeout(()=>{ b.classList.remove('dup'); b.textContent=codeLabel(keybinds[action]); },1100); }
+}
+
+// ---- Touch layout editor (mobile) ----
+let leDraft=null,leSel=null,leDrag=null;
+function leApply(){
+  for(const id of LE_ITEMS){
+    const el=$(id),cfg=leDraft[id]; if(!el||!cfg) continue;
+    const d=TOUCH_DEFAULTS[id], w=Math.round(d.w*cfg.s), h=Math.round(d.h*cfg.s);
+    el.style.width=w+'px'; el.style.height=h+'px';
+    if(d.fs) el.style.fontSize=Math.max(8,Math.round(d.fs*cfg.s))+'px';
+    el.style.right='auto'; el.style.bottom='auto';
+    el.style.left=Math.max(0,Math.round(cfg.x*innerWidth-w/2))+'px';
+    el.style.top=Math.max(0,Math.round(cfg.y*innerHeight-h/2))+'px';
+    if(id==='joy-base'){ const kn=$('joy-knob'); if(kn){ kn.style.width=Math.round(d.knob*cfg.s)+'px'; kn.style.height=Math.round(d.knob*cfg.s)+'px'; } }
+  }
+}
+function leHighlight(){
+  const hl=$('le-highlight');
+  if(!leSel){ hl.style.display='none'; return; }
+  const el=$(leSel), r=el.getBoundingClientRect();
+  hl.style.display='block';
+  hl.style.left=(r.left-4)+'px'; hl.style.top=(r.top-4)+'px';
+  hl.style.width=(r.width+8)+'px'; hl.style.height=(r.height+8)+'px';
+}
+function leSelect(id){
+  leSel=id;
+  $('le-name').textContent=id?(id==='joy-base'?'JOYSTICK':id.replace('tb-','').toUpperCase()+' BUTTON'):'TOUCH A CONTROL';
+  if(id) $('le-size').value=leDraft[id].s;
+  leHighlight();
+}
+function openLayoutEditor(){
+  leDraft=JSON.parse(JSON.stringify(touchLayout||defaultTouchLayout()));
+  $('settings-screen').style.display='none';
+  document.body.classList.add('mobile-mode');
+  $('hud').style.display='block';
+  for(const id of LE_ITEMS){ const el=$(id); el.style.pointerEvents='none'; el.style.display=(id==='joy-base'?'block':'flex'); }
+  leApply();
+  $('layout-editor').style.display='block';
+  leSelect(null);
+}
+function closeLayoutEditor(save){
+  $('layout-editor').style.display='none';
+  for(const id of LE_ITEMS){ const el=$(id); el.style.pointerEvents=''; }
+  if(save){
+    touchLayout=leDraft;
+    try{ localStorage.setItem('ss_touch_layout',JSON.stringify(touchLayout)); }catch(e){}
+    leApply();
+  } else if(touchLayout){ applyTouchLayout(); }
+  else { clearLayoutStyles(); }
+  if(!state.started) $('hud').style.display='none';
+  updateAbilityHUD();
+  showScreen('settings-screen');
+}
+function resetTouchLayout(){
+  touchLayout=null;
+  try{ localStorage.removeItem('ss_touch_layout'); }catch(e){}
+  clearLayoutStyles();
+  updateAbilityHUD();
+}
+(function setupLayoutEditorEvents(){
+  const le=$('layout-editor');
+  le.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#le-bar')) return;
+    e.preventDefault();
+    const x=e.clientX,y=e.clientY; let hit=null;
+    for(const id of [...LE_ITEMS].reverse()){
+      const el=$(id), r=el.getBoundingClientRect();
+      if(x>=r.left-8&&x<=r.right+8&&y>=r.top-8&&y<=r.bottom+8){ hit=id; break; }
+    }
+    leSelect(hit);
+    if(hit){ leDrag={ id:hit, dx:leDraft[hit].x*innerWidth-x, dy:leDraft[hit].y*innerHeight-y }; try{ le.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  le.addEventListener('pointermove',e=>{
+    if(!leDrag) return; e.preventDefault();
+    const cfg=leDraft[leDrag.id];
+    cfg.x=Math.max(0.03,Math.min(0.97,(e.clientX+leDrag.dx)/innerWidth));
+    cfg.y=Math.max(0.03,Math.min(0.97,(e.clientY+leDrag.dy)/innerHeight));
+    leApply(); leHighlight();
+  });
+  const up=()=>{ leDrag=null; };
+  le.addEventListener('pointerup',up); le.addEventListener('pointercancel',up);
+  $('le-size').addEventListener('input',e=>{ if(!leSel) return; leDraft[leSel].s=parseFloat(e.target.value)||1; leApply(); leHighlight(); });
+  $('le-save').onclick=()=>closeLayoutEditor(true);
+  $('le-cancel').onclick=()=>closeLayoutEditor(false);
+})();
+
 // ---- Pause ----
 function togglePause(){
   if(!state.started||state.gameOver||mpDead) return;
@@ -3457,13 +3735,19 @@ function tryMoneyCheat(){
 
 // ---- Input ----
 function setupInput(){
-  // Q shows wall preview while held; C confirms wall. F fires magnet. G fires snow launch.
+  // all actions are rebindable (SETTINGS); Escape always pauses as a fallback
   addEventListener('keydown',e=>{
-    if((e.code==='Escape'||e.code==='KeyP')&&state.started&&!state.gameOver&&!mpDead){
+    if(kbListening){ // capturing a new bind in the settings screen
+      e.preventDefault(); e.stopPropagation();
+      if(e.code!=='Escape') assignBind(kbListening,e.code);
+      endBindCapture(); return;
+    }
+    if((e.code==='Escape'||e.code===keybinds.pause)&&state.started&&!state.gameOver&&!mpDead){
       if($('controls-screen').style.display==='flex'){ closeControls(); return; } // controls page open → back to pause
+      if($('settings-screen').style.display==='flex'){ closeSettings(); return; } // settings open → back to pause
       togglePause(); return;
     }
-    if(e.code==='KeyM'&&!e.repeat){ toggleAudio(); return; }
+    if(boundActions(e.code).includes('mute')&&!e.repeat){ toggleAudio(); return; }
     if(e.code==='Tab'){ // hold Tab to show the centered leaderboard
       e.preventDefault();
       if(gameMode==='mp'&&state.started&&!state.gameOver&&mpState==='playing'){ updateScoreboard(); $('scoreboard').style.display='block'; }
@@ -3476,13 +3760,14 @@ function setupInput(){
     }
     if(state.paused) return; // ignore game input while paused
     keys[e.code]=true;
-    if(e.code==='KeyE')tryGrabSnow();
-    if(e.code==='KeyF'&&state.started&&!state.gameOver&&!mpDead)tryMagnet();
-    if(e.code==='KeyG'&&state.started&&!state.gameOver&&!mpDead)tryAirstrike();
-    if(e.code==='KeyC'&&state.started&&!state.gameOver&&!mpDead){
-      if(keys['KeyQ']){tryBuildWall();}
+    const acts=boundActions(e.code);
+    if(acts.includes('grab'))tryGrabSnow();
+    if(acts.includes('magnet')&&state.started&&!state.gameOver&&!mpDead)tryMagnet();
+    if(acts.includes('launch')&&state.started&&!state.gameOver&&!mpDead)tryAirstrike();
+    if(acts.includes('wallPlace')&&state.started&&!state.gameOver&&!mpDead){
+      if(keys[keybinds.wallHold]){tryBuildWall();}
     }
-    if(e.code==='Space'&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;playSound('jump');e.preventDefault();}});
+    if(acts.includes('jump')&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;playSound('jump');e.preventDefault();}});
   addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Tab'){const sb=$('scoreboard');if(sb)sb.style.display='none';}});
   const cv=renderer.domElement;
   cv.addEventListener('click',()=>{if(!mobileMode&&state.started&&!state.gameOver&&!mpDead&&!mouseLocked)cv.requestPointerLock();});
@@ -3495,8 +3780,8 @@ function setupInput(){
     if(mpDead)return;
     if(e.button===0){
       keys._lmb=true;
-      // don't throw if aiming wall (Q held)
-      if(keys['KeyQ'])return;
+      // don't throw if aiming wall (wall-aim key held)
+      if(keys[keybinds.wallHold])return;
       throwSnowballFromPlayer();
     } else if(e.button===2){keys._rmb=true;tryGrabSnow();}
   });
@@ -3508,7 +3793,16 @@ function setupInput(){
   $('btn-multiplayer').onclick=()=>{$('setup-title').textContent='MULTIPLAYER';$('setup-sub').textContent='Create or join a room';$('sp-setup').style.display='none';$('mp-setup').style.display='block';showScreen('setup-screen');};
   $('setup-back').onclick=()=>showScreen('home-screen');
   $('sound-btn').onclick=()=>toggleAudio();
-  document.querySelectorAll('.diff-btn').forEach(b=>b.onclick=()=>startSinglePlayer(b.dataset.diff));
+  document.querySelectorAll('.fs-btn').forEach(b=>b.onclick=()=>toggleFullscreen());
+  $('settings-btn').onclick=()=>openSettings('home');
+  $('pause-settings').onclick=()=>openSettings('pause');
+  $('settings-back').onclick=closeSettings;
+  $('controls-customize').onclick=()=>openSettings(controlsReturn==='pause'?'pause':(controlsReturn==='death'?'death':'home'));
+  $('kb-reset').onclick=()=>{ keybinds={...KB_DEFAULTS}; saveKeybinds(); refreshKeyLabels(); };
+  $('touch-sens').addEventListener('input',e=>{ touchSens=Math.min(3,Math.max(0.3,parseFloat(e.target.value)||1)); try{ localStorage.setItem('ss_touch_sens',String(touchSens)); }catch(err){} $('touch-sens-val').textContent=touchSens.toFixed(1)+'\u00d7'; });
+  $('layout-edit').onclick=openLayoutEditor;
+  $('layout-reset').onclick=resetTouchLayout;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.onclick=()=>{ enterFullscreen(); startSinglePlayer(b.dataset.diff); });
   $('pause-resume').onclick=()=>{ if(state.paused) togglePause(); };
   $('pause-controls').onclick=()=>openControls('pause');
   $('controls-back').onclick=closeControls;
@@ -3516,6 +3810,7 @@ function setupInput(){
   $('pause-btn').onclick=()=>togglePause();
   function mpTransportMode(){ const r=document.querySelector('input[name="mp-transport"]:checked'); return r?r.value:'server'; }
   $('mp-create').onclick=()=>{
+    enterFullscreen();
     const name=$('mp-name').value||'Host';const mode='ffa';const kt=10;const bots1=0;const bots2=0;
     if(mpTransportMode()==='p2p') p2pCreate(name,mode,kt,bots1,bots2); else mpCreateRoom(name,mode,kt,bots1,bots2);
   };
@@ -3524,9 +3819,10 @@ function setupInput(){
     const name=$('mp-name').value||'Player';const rid=$('mp-roomid').value.toUpperCase();
     if(rid.length<5){$('join-error').textContent='Enter 5-char code';return;}
     $('join-error').textContent='';
+    enterFullscreen();
     if(mpTransportMode()==='p2p') p2pJoin(name,rid); else mpJoinRoom(name,rid);
   };
-  $('lobby-start').onclick=()=>{ sendWS({type:'start'}); };
+  $('lobby-start').onclick=()=>{ enterFullscreen(); sendWS({type:'start'}); };
   $('lobby-leave').onclick=()=>{ if(ws){ws.close();ws=null;} goHome(); };
   // lobby config changes (host)
   $('cfg-mode').onchange=e=>{mpConfig.mode=e.target.value;updateLobbyModeVisibility();sendConfig();};
@@ -3683,7 +3979,7 @@ function touchActionOK(){ return state.started&&!state.gameOver&&!state.paused&&
 function setupMobile(){
   const enable=()=>{
     const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
-    if(touch&&!mobileMode){ mobileMode=true; document.body.classList.add('mobile-mode'); }
+    if(touch&&!mobileMode){ mobileMode=true; document.body.classList.add('mobile-mode'); if(touchLayout) applyTouchLayout(); }
   };
   enable();
   addEventListener('touchstart',enable,{once:true,passive:true}); // catch hybrid devices
@@ -3704,7 +4000,7 @@ function setupTouchControls(){
     for(const t of e.changedTouches){
       if(t.identifier===lookId){
         const dx=t.clientX-lastLX, dy=t.clientY-lastLY; lastLX=t.clientX; lastLY=t.clientY;
-        player.yaw-=dx*0.0032; player.pitch-=dy*0.0032;
+        player.yaw-=dx*0.0032*touchSens; player.pitch-=dy*0.0032*touchSens;
         player.pitch=Math.max(-Math.PI/2+0.05,Math.min(Math.PI/2-0.05,player.pitch));
       }
     }
@@ -3712,7 +4008,7 @@ function setupTouchControls(){
   const endLook=e=>{ for(const t of e.changedTouches){ if(t.identifier===lookId) lookId=null; } };
   cv.addEventListener('touchend',endLook); cv.addEventListener('touchcancel',endLook);
   // -- movement joystick --
-  const base=$('joy-base'), knob=$('joy-knob'); const R=44;
+  const base=$('joy-base'), knob=$('joy-knob'); let R=44;
   let joyId=null,cx=0,cy=0;
   const moveKnob=t=>{
     let dx=t.clientX-cx, dy=t.clientY-cy;
@@ -3724,6 +4020,8 @@ function setupTouchControls(){
     if(!mobileMode) return; e.preventDefault();
     const t=e.changedTouches[0]; joyId=t.identifier;
     const r=base.getBoundingClientRect(); cx=r.left+r.width/2; cy=r.top+r.height/2;
+    const kw=knob.getBoundingClientRect().width||56;
+    R=Math.max(20,r.width/2-kw/2+6); // scales with the custom layout
     moveKnob(t);
   },{passive:false});
   base.addEventListener('touchmove',e=>{
@@ -3742,7 +4040,7 @@ function setupTouchControls(){
   bind('tb-grab',()=>{ keys._rmb=true; tryGrabSnow(); },()=>{ keys._rmb=false; });
   bind('tb-jump',()=>{ if(player.onGround){ player.vy=JUMP_VELOCITY; player.onGround=false; playSound('jump'); } });
   bind('tb-wall',()=>tryBuildWall());
-  bind('tb-magnet',()=>tryMagnet());
+  bind('tb-magnet',()=>{ keys._magnetHeld=true; tryMagnet(); },()=>{ keys._magnetHeld=false; });
   bind('tb-launch',()=>tryAirstrike());
   // tap the score panel (not the pause button) to peek at the MP leaderboard
   const sp=$('score-panel');
