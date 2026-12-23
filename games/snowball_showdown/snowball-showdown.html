@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Snowball Showdown</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -137,6 +137,65 @@
   #win-screen { background:radial-gradient(ellipse at center,rgba(10,40,20,.93),rgba(0,0,0,.97)); }
   #win-screen h1 { font-size:54px; color:#4dff8a; text-shadow:0 0 30px rgba(77,255,138,.5); margin-bottom:16px; letter-spacing:2px; }
   #win-screen .win-sub { font-size:20px; opacity:.9; margin-bottom:28px; }
+
+  /* ===== Touch / mobile mode ===== */
+  html, body { overscroll-behavior:none; }
+  body { -webkit-tap-highlight-color:transparent; }
+  #game-canvas { touch-action:none; }
+  #touch-ui { position:absolute; inset:0; display:none; }
+  body.mobile-mode #touch-ui { display:block; }
+  #touch-ui .tcirc { position:absolute; pointer-events:auto; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; border:2px solid rgba(180,220,255,.55); background:rgba(10,30,50,.45); color:#fff;
+    font-weight:bold; letter-spacing:1px; font-family:inherit; backdrop-filter:blur(4px); touch-action:none;
+    user-select:none; -webkit-user-select:none; }
+  #touch-ui .tcirc:active { background:rgba(80,150,230,.6); }
+  #tb-throw  { width:88px; height:88px; right:22px;  bottom:24px;  font-size:15px; }
+  #tb-grab   { width:64px; height:64px; right:124px; bottom:28px;  font-size:11px; }
+  #tb-jump   { width:64px; height:64px; right:32px;  bottom:124px; font-size:11px; }
+  #tb-wall   { width:64px; height:64px; right:120px; bottom:112px; font-size:11px; }
+  #tb-magnet { width:58px; height:58px; right:40px;  bottom:200px; font-size:10px; }
+  #tb-launch { width:58px; height:58px; right:116px; bottom:196px; font-size:10px; }
+  #joy-base { position:absolute; width:132px; height:132px; left:24px; bottom:26px; border-radius:50%;
+    background:rgba(10,30,50,.35); border:2px solid rgba(180,220,255,.4); pointer-events:auto; touch-action:none; }
+  #joy-knob { position:absolute; width:56px; height:56px; left:50%; top:50%; transform:translate(-50%,-50%);
+    border-radius:50%; background:rgba(180,220,255,.45); border:2px solid rgba(255,255,255,.55); pointer-events:none; }
+  body.mobile-mode #ability-panel { display:none !important; }
+  body.mobile-mode #ammo-panel { top:auto !important; bottom:172px !important; left:24px !important; right:auto !important; transform:none !important; padding:8px 14px; }
+  body.mobile-mode #ammo-panel .big { font-size:22px; }
+  body.mobile-mode #grab-indicator { top:auto !important; bottom:242px !important; left:24px !important; transform:none !important; }
+  body.mobile-mode #minimap { width:90px !important; height:90px !important; bottom:auto !important; right:auto !important; top:118px !important; left:16px !important; }
+  body.mobile-mode #score-panel { pointer-events:auto; }
+  /* small screens — menus and HUD scale down */
+  @media (max-width:640px){
+    h1.title { font-size:32px; }
+    .subtitle { font-size:13px; margin-bottom:16px; }
+    .btn { padding:11px 24px; font-size:15px; }
+    .mode-btn { padding:14px 18px; min-width:140px; }
+    .mode-btn h2 { font-size:17px; }
+    .mode-btn p { font-size:11px; }
+    .controls-card { min-width:0; width:88vw; padding:16px 18px; }
+    .ctl-row { gap:14px; font-size:12.5px; }
+    #death-screen .death-card { padding:24px 26px; }
+    #death-screen h1 { font-size:26px; }
+    #death-screen .skull { font-size:44px; }
+    #death-screen .dstats { font-size:14px; }
+    #upgrade-screen h1 { font-size:28px; }
+    .upgrades-grid { grid-template-columns:repeat(2,1fr); }
+    #stats-panel { min-width:150px; padding:7px 11px; }
+    #stats-panel .label { font-size:10px; }
+    #stats-panel .value { font-size:15px; }
+    #health-bar-wrap { width:110px; }
+    #score-panel { min-width:120px; padding:7px 11px; }
+    #score-panel .big { font-size:20px; }
+    #pause-btn { font-size:10px; padding:4px 0; }
+    #ammo-panel { padding:6px 12px; }
+    #ammo-panel .big { font-size:20px; }
+    #ammo-panel .small { font-size:9px; }
+    #survival-timer { font-size:15px; padding:5px 12px; }
+    #lobby-screen { padding-top:16px; }
+    .lobby-card { padding:16px; }
+    .room-id { font-size:24px; }
+  }
 </style>
 </head>
 <body>
@@ -272,6 +331,16 @@
     </div>
   </div>
   <div id="build-progress" style="position:absolute;top:55%;left:50%;transform:translateX(-50%);background:rgba(10,30,50,.7);border:1px solid rgba(180,220,255,.4);padding:8px 18px;border-radius:8px;color:#fff;font-size:14px;display:none;">Building wall — <span id="build-pct">3s</span></div>
+  <!-- ===== MOBILE TOUCH CONTROLS ===== -->
+  <div id="touch-ui">
+    <div id="joy-base"><div id="joy-knob"></div></div>
+    <button class="tcirc" id="tb-throw">THROW</button>
+    <button class="tcirc" id="tb-grab">SNOW</button>
+    <button class="tcirc" id="tb-jump">JUMP</button>
+    <button class="tcirc" id="tb-wall">WALL</button>
+    <button class="tcirc" id="tb-magnet" style="display:none;">MAGNET</button>
+    <button class="tcirc" id="tb-launch" style="display:none;">LAUNCH</button>
+  </div>
   <div id="grab-indicator"></div>
   <canvas id="minimap" width="150" height="150" style="position:absolute;bottom:20px;right:16px;background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;display:none;"></canvas>
   <div id="respawn-overlay"><div class="big">YOU GOT FROZEN</div><div class="timer" id="respawn-timer">5</div><div class="hint" id="respawn-hint">Upgrading… respawning soon</div></div>
@@ -433,6 +502,8 @@ function upgradeCost(u){ return Math.floor(u.baseCost*Math.pow(u.costMul,u.level
 let state = { started:false, health:100, ammo:0, score:0, hits:0, gameOver:false, snowRegenTimer:0, money:0, regenAccum:0, kills:0, deaths:0, mpAlive:true, lastDamageTime:-10, magnetCdEnd:0, airstrikeCdEnd:0, launchSpread:0.15, paused:false, spTime:0 };
 const keys = {};
 let mouseLocked=false, lastGrabTime=0, lastThrowTime=0, cameraGrabBob=0;
+let mobileMode=false;              // touch controls active (auto-detected)
+const joyVec={x:0,z:0};            // joystick vector, screen-space (z: up=forward)
 
 const $ = id => document.getElementById(id);
 const SNOW_MOUND_GEO = (function(){const g=new THREE.SphereGeometry(0.55,10,8);g.scale(1,0.8,1);return g;})();
@@ -707,6 +778,7 @@ function init() {
 
   addEventListener('resize', onResize);
   setupInput();
+  setupMobile();
   animate();
 }
 
@@ -1900,6 +1972,13 @@ function updateAbilityHUD(){
     $('airstrike-cd-val').textContent = rem > 0 ? rem.toFixed(1)+'s' : 'Ready';
     $('airstrike-cd-val').style.color = rem > 0 ? '#ff6b6b' : '#4dff8a';
   } else { aEl.style.display = 'none'; }
+  // mobile buttons mirror the ability states (visible only when unlocked, dimmed on cooldown)
+  if(mobileMode){
+    const mg=$('tb-magnet'), la=$('tb-launch'), wb=$('tb-wall');
+    if(mg){ mg.style.display=upgrades.magnet.level?'flex':'none'; mg.style.opacity=(upgrades.magnet.level&&state.magnetCdEnd>now)?0.35:1; }
+    if(la){ la.style.display=upgrades.airstrike.level?'flex':'none'; la.style.opacity=(upgrades.airstrike.level&&state.airstrikeCdEnd>now)?0.35:1; }
+    if(wb) wb.style.opacity=(buildState||state.ammo<10)?0.35:1;
+  }
 }
 
 // ---- Grab ----
@@ -1997,9 +2076,12 @@ function updatePlayer(dt){
   const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
   const move=new THREE.Vector3();
   if(keys['KeyW'])move.add(fwd);if(keys['KeyS'])move.sub(fwd);if(keys['KeyD'])move.add(right);if(keys['KeyA'])move.sub(right);
+  // touch joystick — analog movement relative to the camera (z: up=forward)
+  if(joyVec.x||joyVec.z){ move.addScaledVector(fwd,-joyVec.z); move.addScaledVector(right,joyVec.x); }
   const sprint=keys['ShiftLeft']||keys['ShiftRight'];
   const base=upgrades.speed.value(),sp=base*(sprint?player.sprintMul:1);
-  if(move.lengthSq()>0){move.normalize().multiplyScalar(sp);player.vel.x=move.x;player.vel.z=move.z;}else{player.vel.x*=0.7;player.vel.z*=0.7;}
+  const mag=move.length();
+  if(mag>0){ if(mag>1)move.normalize(); move.multiplyScalar(sp); player.vel.x=move.x; player.vel.z=move.z; }else{player.vel.x*=0.7;player.vel.z*=0.7;}
   player.pos.x+=player.vel.x*dt;player.pos.z+=player.vel.z*dt;
   const lim=WORLD_SIZE-1;player.pos.x=Math.max(-lim,Math.min(lim,player.pos.x));player.pos.z=Math.max(-lim,Math.min(lim,player.pos.z));
   resolveCollisions();
@@ -2352,7 +2434,7 @@ function startSinglePlayer(diff){
   $('survival-timer').style.display = diff==='impossible' ? 'block' : 'none';
   resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
-  renderer.domElement.requestPointerLock();
+  if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function clearWorld(){
   // remove trees, rocks, lake, snowmen, projectiles, mounds, particles, snow stacks (keep ground)
@@ -2923,7 +3005,7 @@ function startMpGame(){
   showScreen(null);$('hud').style.display='block';updateHUD();updateScoreboard();
   giveSpawnShield(); // everyone is briefly invincible at spawn
   state.started=true;
-  renderer.domElement.requestPointerLock();
+  if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function onMpDeath(){
   state.mpAlive=false; mpDead=true; state.deaths++;
@@ -2953,7 +3035,7 @@ function onMpRespawn(asInfected){
     $('infected-banner').style.display = mpInfected ? 'block' : 'none';
     $('human-banner').style.display = (!mpInfected) ? 'block' : 'none';
   }
-  renderer.domElement.requestPointerLock();
+  if(!mobileMode) renderer.domElement.requestPointerLock();
   updateHUD();
 }
 function showWinScreen(m){
@@ -3056,7 +3138,7 @@ function togglePause(){
   if(state.paused){
     state.paused=false;
     $('pause-screen').style.display='none';
-    renderer.domElement.requestPointerLock();
+    if(!mobileMode) renderer.domElement.requestPointerLock();
   } else {
     state.paused=true;
     document.exitPointerLock();
@@ -3275,10 +3357,11 @@ function setupInput(){
     if(e.code==='Space'&&state.started&&!state.gameOver&&player.onGround&&!mpDead){player.vy=JUMP_VELOCITY;player.onGround=false;playSound('jump');e.preventDefault();}});
   addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Tab'){const sb=$('scoreboard');if(sb)sb.style.display='none';}});
   const cv=renderer.domElement;
-  cv.addEventListener('click',()=>{if(state.started&&!state.gameOver&&!mpDead&&!mouseLocked)cv.requestPointerLock();});
+  cv.addEventListener('click',()=>{if(!mobileMode&&state.started&&!state.gameOver&&!mpDead&&!mouseLocked)cv.requestPointerLock();});
   document.addEventListener('pointerlockchange',()=>{mouseLocked=document.pointerLockElement===cv;});
   document.addEventListener('mousemove',e=>{if(!mouseLocked||state.gameOver||mpDead)return;const s=0.0022;player.yaw-=e.movementX*s;player.pitch-=e.movementY*s;player.pitch=Math.max(-Math.PI/2+0.05,Math.min(Math.PI/2-0.05,player.pitch));});
   cv.addEventListener('mousedown',e=>{
+    if(mobileMode) return; // touch input has its own handlers — ignore synthetic mouse events
     if(!state.started||state.gameOver||state.paused)return;
     if(!mouseLocked){cv.requestPointerLock();return;}
     if(mpDead)return;
@@ -3466,6 +3549,81 @@ function animate(){
   renderer.render(scene,camera);
 }
 
+// ---- Mobile / touch controls ----
+function touchActionOK(){ return state.started&&!state.gameOver&&!state.paused&&!mpDead; }
+function setupMobile(){
+  const enable=()=>{
+    const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
+    if(touch&&!mobileMode){ mobileMode=true; document.body.classList.add('mobile-mode'); }
+  };
+  enable();
+  addEventListener('touchstart',enable,{once:true,passive:true}); // catch hybrid devices
+  // audio unlock: AudioContext needs a user gesture; pure-touch play may never fire click/keydown
+  document.addEventListener('touchend',()=>{ if(!audioCtx){ try{ document.dispatchEvent(new Event('click')); }catch(e){} } },{once:true,passive:true});
+  setupTouchControls();
+}
+function setupTouchControls(){
+  const cv=renderer.domElement;
+  // -- look: drag anywhere on the world canvas --
+  let lookId=null,lastLX=0,lastLY=0;
+  cv.addEventListener('touchstart',e=>{
+    if(!mobileMode) return; e.preventDefault();
+    for(const t of e.changedTouches){ if(lookId===null){ lookId=t.identifier; lastLX=t.clientX; lastLY=t.clientY; } }
+  },{passive:false});
+  cv.addEventListener('touchmove',e=>{
+    if(!mobileMode) return; e.preventDefault();
+    for(const t of e.changedTouches){
+      if(t.identifier===lookId){
+        const dx=t.clientX-lastLX, dy=t.clientY-lastLY; lastLX=t.clientX; lastLY=t.clientY;
+        player.yaw-=dx*0.0032; player.pitch-=dy*0.0032;
+        player.pitch=Math.max(-Math.PI/2+0.05,Math.min(Math.PI/2-0.05,player.pitch));
+      }
+    }
+  },{passive:false});
+  const endLook=e=>{ for(const t of e.changedTouches){ if(t.identifier===lookId) lookId=null; } };
+  cv.addEventListener('touchend',endLook); cv.addEventListener('touchcancel',endLook);
+  // -- movement joystick --
+  const base=$('joy-base'), knob=$('joy-knob'); const R=44;
+  let joyId=null,cx=0,cy=0;
+  const moveKnob=t=>{
+    let dx=t.clientX-cx, dy=t.clientY-cy;
+    const d=Math.hypot(dx,dy); if(d>R){ dx*=R/d; dy*=R/d; }
+    knob.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))';
+    joyVec.x=dx/R; joyVec.z=dy/R;
+  };
+  base.addEventListener('touchstart',e=>{
+    if(!mobileMode) return; e.preventDefault();
+    const t=e.changedTouches[0]; joyId=t.identifier;
+    const r=base.getBoundingClientRect(); cx=r.left+r.width/2; cy=r.top+r.height/2;
+    moveKnob(t);
+  },{passive:false});
+  base.addEventListener('touchmove',e=>{
+    if(!mobileMode) return; e.preventDefault();
+    for(const t of e.changedTouches){ if(t.identifier===joyId) moveKnob(t); }
+  },{passive:false});
+  const joyEnd=e=>{ for(const t of e.changedTouches){ if(t.identifier===joyId){ joyId=null; joyVec.x=0; joyVec.z=0; knob.style.transform='translate(-50%,-50%)'; } } };
+  base.addEventListener('touchend',joyEnd); base.addEventListener('touchcancel',joyEnd);
+  // -- action buttons --
+  const bind=(id,down,up)=>{
+    const el=$(id); if(!el) return;
+    el.addEventListener('touchstart',e=>{ e.preventDefault(); if(touchActionOK()) down(); },{passive:false});
+    if(up) el.addEventListener('touchend',e=>{ e.preventDefault(); up(); },{passive:false});
+  };
+  bind('tb-throw',()=>{ keys._lmb=true; throwSnowballFromPlayer(); },()=>{ keys._lmb=false; });
+  bind('tb-grab',()=>{ keys._rmb=true; tryGrabSnow(); },()=>{ keys._rmb=false; });
+  bind('tb-jump',()=>{ if(player.onGround){ player.vy=JUMP_VELOCITY; player.onGround=false; playSound('jump'); } });
+  bind('tb-wall',()=>tryBuildWall());
+  bind('tb-magnet',()=>tryMagnet());
+  bind('tb-launch',()=>tryAirstrike());
+  // tap the score panel (not the pause button) to peek at the MP leaderboard
+  const sp=$('score-panel');
+  sp.addEventListener('touchstart',e=>{
+    if(e.target&&e.target.id==='pause-btn') return;
+    if(gameMode==='mp'&&state.started&&!state.gameOver&&mpState==='playing'){ updateScoreboard(); $('scoreboard').style.display='block'; }
+  },{passive:true});
+  sp.addEventListener('touchend',()=>{ const sb=$('scoreboard'); if(sb) sb.style.display='none'; },{passive:true});
+}
+
 // ---- Debug handle for automated tests (module scope is not reachable from console) ----
 window.__dbg = {
   get player(){ return player; }, get remotePlayers(){ return remotePlayers; },
@@ -3473,6 +3631,7 @@ window.__dbg = {
   get spawnShieldT(){ return spawnShieldT; },
   convertRemote: (id)=>{ const rp=remotePlayers.get(id); if(rp) convertRemoteToSnowman(rp); return rp?rp.isSnowman:null; },
   openControls, closeControls, spGameOver, get difficulty(){ return difficulty; }, get pauseState(){ return state.paused; },
+  get mobileMode(){ return mobileMode; }, get joyVec(){ return joyVec; }, touchActionOK,
   get friendlySnowmen(){ return friendlySnowmen; }, spawnFriendlySnowman,
   get snowmen(){ return snowmen; },
 };
