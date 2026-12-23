@@ -214,7 +214,28 @@
       </button>
     </div>
     <button class="btn ghost small" id="sound-btn" style="margin-top:16px;">SOUND: ON</button>
-    <div class="home-tip">press M in game to toggle sound</div>
+    <div class="home-tip" id="home-tip">press M in game to toggle sound</div>
+  </div>
+</div>
+
+<!-- ===== OWNER STATS (hidden — opens via secret gesture + key only) ===== -->
+<div id="owner-stats" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(7,16,27,.97);color:#e8f1fb;font-family:system-ui,'Segoe UI',sans-serif;overflow-y:auto;">
+  <div style="max-width:760px;margin:0 auto;padding:26px 18px;">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <h1 style="font-size:19px;margin:0;">Owner Stats</h1>
+      <span id="os-refreshed" style="font-size:11px;color:#7f9cc0;"></span>
+      <span style="flex:1"></span>
+      <button id="os-reload" class="btn ghost small">REFRESH</button>
+      <button id="os-close" class="btn ghost small">CLOSE</button>
+    </div>
+    <div id="os-keywrap" style="margin-top:18px;">
+      <div style="font-size:13px;color:#9fb8d8;margin-bottom:8px;">Enter your secret key to view play statistics:</div>
+      <input id="os-key" type="password" placeholder="secret key" autocomplete="off" spellcheck="false"
+             style="background:#12202f;border:1px solid #1e3a52;border-radius:8px;color:#e8f1fb;padding:10px 12px;font-size:14px;width:min(340px,80vw);outline:none;">
+      <button id="os-unlock" class="btn" style="margin-left:8px;">UNLOCK</button>
+      <div id="os-err" style="color:#ff6b6b;font-size:12px;margin-top:8px;display:none;">Wrong key.</div>
+    </div>
+    <div id="os-body" style="display:none;"></div>
   </div>
 </div>
 
@@ -2458,6 +2479,63 @@ addEventListener('pagehide',()=>{ try{ trackSessionEnd(); }catch(e){} });
 document.addEventListener('visibilitychange',()=>{ // tab hidden → push current duration so short plays aren't lost
   try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)}); }catch(e){}
 });
+
+// ---- Hidden owner-stats access: type "stats" on the home screen, or tap the home tip 5× ----
+(function(){
+  let buf='',taps=0,tapT=0,osTimer=null;
+  const os=$('owner-stats'); if(!os) return;
+  function osCard(v,l,color){ return '<div style="background:#12202f;border:1px solid #1e3a52;border-radius:10px;padding:12px 18px;min-width:120px;">'
+    +'<div style="font-size:24px;font-weight:700;color:'+(color||'#8ecbff')+';">'+v+'</div>'
+    +'<div style="font-size:10px;color:#7f9cc0;text-transform:uppercase;letter-spacing:1px;margin-top:3px;">'+l+'</div></div>'; }
+  function osTable(head,rows){ return '<table style="border-collapse:collapse;width:100%;font-size:13px;margin-bottom:16px;">'
+    +'<tr>'+head.map(h=>'<th style="text-align:left;color:#7f9cc0;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:6px 10px;border-bottom:1px solid #1e3a52;">'+h+'</th>').join('')+'</tr>'
+    +(rows.length?rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:6px 10px;border-bottom:1px solid #14273a;">'+c+'</td>').join('')+'</tr>').join('')
+      :'<tr><td colspan="'+head.length+'" style="color:#51698a;font-style:italic;padding:10px;">No data yet</td></tr>')+'</table>'; }
+  function osFmtDur(s){ s=Math.round(s); if(s<60)return s+'s'; const m=Math.floor(s/60),h=Math.floor(m/60); if(h>=24)return Math.floor(h/24)+'d '+(h%24)+'h'; if(h>0)return h+'h '+(m%60)+'m'; return m+'m '+(s%60)+'s'; }
+  function osAgo(ts){ const s=Math.max(0,Math.floor((Date.now()-ts)/1000)); if(s<60)return s+'s ago'; const m=Math.floor(s/60); if(m<60)return m+'m ago'; const h=Math.floor(m/60); if(h<24)return h+'h ago'; return Math.floor(h/24)+'d ago'; }
+  function osEscape(x){ return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function osRender(key){
+    fetch('/api/stats?key='+encodeURIComponent(key),{cache:'no-store'})
+      .then(r=>{ if(!r.ok) throw new Error('bad key'); return r.json(); })
+      .then(d=>{
+        try{ sessionStorage.setItem('ss_oskey',key); }catch(e){}
+        $('os-keywrap').style.display='none'; $('os-err').style.display='none';
+        const b=$('os-body'); b.style.display='block';
+        b.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;">'
+          +osCard(d.total.visitors,'Unique visitors')+osCard(d.total.players,'People who played')
+          +osCard(d.playingNow,'Playing right now','#5aff8a')+osCard(osFmtDur(d.total.secs),'Total play time')
+          +osCard(d.total.sessions,'Play sessions')+osCard(osFmtDur(d.avg),'Avg session')+'</div>'
+          +'<div style="font-size:13px;color:#9fb8d8;margin:8px 0 6px;">Last 14 days</div>'
+          +osTable(['Day','Visitors','Players','Sessions','Play time'],(d.days||[]).map(x=>[osEscape(x.d),x.v,x.p,x.s,osFmtDur(x.secs)]))
+          +'<div style="font-size:13px;color:#9fb8d8;margin:8px 0 6px;">Recent sessions</div>'
+          +osTable(['When','Mode','Duration','Player'],(d.recent||[]).map(x=>[osAgo(x.ts),osEscape(x.mode),osFmtDur(x.dur),osEscape(x.uid)+'…']))
+          +'<div style="font-size:11px;color:#51698a;">Auto-refreshes every 30s while open.</div>';
+        if(osTimer) clearInterval(osTimer);
+        osTimer=setInterval(()=>osRender(key),30000);
+      })
+      .catch(()=>{ $('os-err').style.display='block'; });
+  }
+  function openOS(){
+    if(os.style.display==='flex') return;
+    os.style.display='flex';
+    const saved=(sessionStorage.getItem('ss_oskey')||'').trim();
+    if(saved){ osRender(saved); }
+    else{ $('os-keywrap').style.display='block'; $('os-body').style.display='none'; $('os-key').value=''; setTimeout(()=>{try{$('os-key').focus();}catch(e){}},60); }
+  }
+  function closeOS(){ os.style.display='none'; if(osTimer){ clearInterval(osTimer); osTimer=null; } }
+  $('os-close').onclick=closeOS;
+  $('os-reload').onclick=()=>{ const k=(sessionStorage.getItem('ss_oskey')||'').trim(); if(k) osRender(k); };
+  $('os-unlock').onclick=()=>{ const k=$('os-key').value.trim(); if(k) osRender(k); };
+  $('os-key').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.stopPropagation(); const k=$('os-key').value.trim(); if(k) osRender(k); } });
+  addEventListener('keydown',e=>{
+    if(os.style.display==='flex'){ if(e.key==='Escape') closeOS(); return; }
+    if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if(state.started||state.paused) return; // never during a game
+    if(e.key&&e.key.length===1){ buf=(buf+e.key.toLowerCase()).slice(-5); if(buf==='stats'){ buf=''; openOS(); } }
+  });
+  const tip=$('home-tip');
+  if(tip) tip.addEventListener('click',()=>{ const n=Date.now(); if(n-tapT>3000) taps=0; tapT=n; if(++taps>=5){ taps=0; openOS(); } }); // touch path
+})();
 
 // ==================================================================
 //  GAME FLOW
