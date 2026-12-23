@@ -76,14 +76,18 @@
   #ammo-panel { bottom:20px; left:50%; transform:translateX(-50%); text-align:center; padding:12px 28px; }
   #ammo-panel .big { font-size:32px; font-weight:bold; color:#b8e0ff; line-height:1; }
   #ammo-panel .small { font-size:11px; opacity:.7; letter-spacing:1px; text-transform:uppercase; margin-top:4px; }
-  #hint-panel { bottom:20px; left:20px; font-size:12px; opacity:.85; padding:8px 14px; max-width:220px; line-height:1.6; }
   #score-panel { top:16px; right:16px; text-align:right; min-width:170px; }
   #bank-line { position:relative; }
   #pause-btn { pointer-events:auto; margin-top:8px; width:100%; background:rgba(180,220,255,.12); border:1px solid rgba(180,220,255,.35); border-radius:8px; color:#fff; font-size:12px; letter-spacing:1px; padding:5px 0; cursor:pointer; font-family:inherit; }
   #pause-btn:hover { background:rgba(180,220,255,.28); }
   #score-panel .big { font-size:28px; font-weight:bold; color:#ffe27a; line-height:1; }
-  #grab-indicator { position:absolute; top:58%; left:50%; transform:translateX(-50%); background:rgba(10,30,50,.7); border:1px solid rgba(180,220,255,.4); padding:8px 16px; border-radius:20px; color:#fff; font-size:13px; opacity:0; transition:opacity .15s; white-space:nowrap; }
+  #grab-indicator { position:absolute; bottom:96px; left:50%; transform:translateX(-50%); background:rgba(10,30,50,.7); border:1px solid rgba(180,220,255,.4); padding:8px 16px; border-radius:20px; color:#fff; font-size:13px; font-weight:bold; opacity:0; transition:opacity .15s; white-space:nowrap; z-index:5; }
   #grab-indicator.show { opacity:1; }
+  /* ===== Controls page (pause / death screens) ===== */
+  #controls-screen { background:rgba(4,10,22,.92); }
+  .controls-card { background:rgba(255,255,255,.05); border:1px solid rgba(180,220,255,.3); border-radius:14px; padding:22px 30px; min-width:340px; text-align:left; display:flex; flex-direction:column; gap:10px; }
+  .ctl-row { display:flex; justify-content:space-between; align-items:center; gap:40px; font-size:14px; }
+  .ctl-row > span:first-child { opacity:.85; }
   #respawn-overlay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; display:none; }
   #respawn-overlay .big { font-size:48px; color:#ff6b6b; text-shadow:0 0 20px rgba(255,80,80,.5); }
   #respawn-overlay .timer { font-size:72px; font-weight:bold; color:#fff; }
@@ -252,12 +256,11 @@
     <div class="big" id="score-val">0</div>
     <div style="font-size:11px;opacity:.7;margin-top:4px;">Hits: <span id="hits-val">0</span></div>
     <div style="font-size:13px;color:#4dff8a;margin-top:2px;" id="bank-line">Bank: <span id="money-val">0</span></div>
-    <button id="pause-btn" title="Pause (Esc)">❚❚ PAUSE <span style="opacity:.55;font-size:10px;">ESC</span></button>
+    <button id="pause-btn" title="Pause (P or Esc)">❚❚ PAUSE <span style="opacity:.55;font-size:10px;">P / ESC</span></button>
   </div>
   <div id="scoreboard"><h4>Leaderboard</h4><div id="sb-body"></div></div>
   <div id="spawn-shield">SPAWN SHIELD <span id="shield-time">1.5</span>s</div>
   <div id="ammo-panel" class="hud-panel"><div class="big" id="ammo-val">0 / 20</div><div class="small">Snowballs in hand</div></div>
-  <div id="hint-panel" class="hud-panel"><span class="key">E</span> grab &nbsp; <span class="key">LMB</span> throw<br><span class="key">Q</span>+<span class="key">C</span> wall &nbsp; <span class="key">F</span> magnet &nbsp; <span class="key">G</span> snow launch<br><span class="key">Space</span> jump &nbsp; <span class="key">Shift</span> sprint</div>
   <div id="ability-panel" style="position:absolute;bottom:125px;left:20px;display:flex;flex-direction:column;gap:8px;pointer-events:none;">
     <div id="magnet-cd" style="background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;padding:8px 14px;color:#fff;text-align:center;min-width:70px;display:none;">
       <div style="font-size:11px;opacity:.7;letter-spacing:1px;">MAGNET [F]</div>
@@ -269,7 +272,7 @@
     </div>
   </div>
   <div id="build-progress" style="position:absolute;top:55%;left:50%;transform:translateX(-50%);background:rgba(10,30,50,.7);border:1px solid rgba(180,220,255,.4);padding:8px 18px;border-radius:8px;color:#fff;font-size:14px;display:none;">Building wall — <span id="build-pct">3s</span></div>
-  <div id="grab-indicator">Press <span class="key">E</span> to grab snow</div>
+  <div id="grab-indicator"></div>
   <canvas id="minimap" width="150" height="150" style="position:absolute;bottom:20px;right:16px;background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:8px;display:none;"></canvas>
   <div id="respawn-overlay"><div class="big">YOU GOT FROZEN</div><div class="timer" id="respawn-timer">5</div><div class="hint" id="respawn-hint">Upgrading… respawning soon</div></div>
   <div id="survival-timer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(10,30,50,.6);border:1px solid rgba(180,220,255,.3);border-radius:10px;padding:8px 22px;color:#fff;font-size:22px;font-weight:bold;display:none;"><span id="survival-time">3:00</span></div>
@@ -284,8 +287,27 @@
   <div class="subtitle" id="pause-sub"></div>
   <div class="row" style="margin-top:26px;">
     <button class="btn green" id="pause-resume">RESUME</button>
+    <button class="btn ghost" id="pause-controls">CONTROLS</button>
     <button class="btn ghost" id="pause-home">HOME</button>
   </div>
+</div>
+
+<!-- ===== CONTROLS / SETTINGS ===== -->
+<div id="controls-screen" class="screen flex" style="display:none;">
+  <h1 class="title">CONTROLS</h1>
+  <div class="controls-card">
+    <div class="ctl-row"><span>Grab / pick up snow</span><span><span class="key">E</span> or <span class="key">RMB</span></span></div>
+    <div class="ctl-row"><span>Throw snowball</span><span class="key">LMB</span></div>
+    <div class="ctl-row"><span>Build snow wall</span><span>hold <span class="key">Q</span> + <span class="key">C</span></span></div>
+    <div class="ctl-row"><span>Magnet pull</span><span class="key">F</span></div>
+    <div class="ctl-row"><span>Snow Launch barrage</span><span class="key">G</span></div>
+    <div class="ctl-row"><span>Jump</span><span class="key">Space</span></div>
+    <div class="ctl-row"><span>Sprint</span><span class="key">Shift</span></div>
+    <div class="ctl-row"><span>Leaderboard (multiplayer)</span><span>hold <span class="key">Tab</span></span></div>
+    <div class="ctl-row"><span>Mute audio</span><span class="key">M</span></div>
+    <div class="ctl-row"><span>Pause</span><span><span class="key">P</span> or <span class="key">Esc</span></span></div>
+  </div>
+  <button class="btn ghost" id="controls-back" style="margin-top:24px;">BACK</button>
 </div>
 
 <!-- ===== DEATH ===== -->
@@ -408,7 +430,7 @@ const upgrades = {
 };
 function upgradeCost(u){ return Math.floor(u.baseCost*Math.pow(u.costMul,u.level)); }
 
-let state = { started:false, health:100, ammo:0, score:0, hits:0, gameOver:false, snowRegenTimer:0, money:0, regenAccum:0, kills:0, deaths:0, mpAlive:true, lastDamageTime:-10, magnetCdEnd:0, airstrikeCdEnd:0, launchSpread:0.15, paused:false };
+let state = { started:false, health:100, ammo:0, score:0, hits:0, gameOver:false, snowRegenTimer:0, money:0, regenAccum:0, kills:0, deaths:0, mpAlive:true, lastDamageTime:-10, magnetCdEnd:0, airstrikeCdEnd:0, launchSpread:0.15, paused:false, spTime:0 };
 const keys = {};
 let mouseLocked=false, lastGrabTime=0, lastThrowTime=0, cameraGrabBob=0;
 
@@ -977,19 +999,27 @@ function updateFriendlySnowmen(dt){
     }
     if(!target) continue;
     const toT=new THREE.Vector3().subVectors(target.pos,s.pos); toT.y=0; const dist=toT.length();
-    let speed=3.0;
-    if(dist>1.5){toT.normalize();const next=s.pos.clone().addScaledVector(toT,speed*dt);
+    // ranged combat: advance when far, back off when crowded, hold and shoot in between
+    if(dist>16){const dir=toT.clone().normalize();const next=s.pos.clone().addScaledVector(dir,3.0*dt);
+      if(Math.abs(next.x)<WORLD_SIZE-1.5&&Math.abs(next.z)<WORLD_SIZE-1.5&&!collidesWithWall(next.x,next.z)) s.pos.copy(next);
+    } else if(dist<8){const dir=toT.clone().normalize().negate();const next=s.pos.clone().addScaledVector(dir,2.2*dt);
       if(Math.abs(next.x)<WORLD_SIZE-1.5&&Math.abs(next.z)<WORLD_SIZE-1.5&&!collidesWithWall(next.x,next.z)) s.pos.copy(next);
     }
     s.pos.y=getGroundHeight(s.pos.x,s.pos.z); s.group.position.copy(s.pos);
     s.group.rotation.y=Math.atan2(toT.x,toT.z);
-    // throw at enemy
+    // throw at enemy from range — leads the target and arc-compensates so distant shots actually land
     if(s.nextThrow<=0 && dist<22){
-      // throw snowball at enemy
-      const origin=s.pos.clone();origin.y=2.95;
-      const dir=new THREE.Vector3().subVectors(target.pos,origin).normalize();
+      const vel=24;
+      const origin=s.pos.clone(); origin.y=s.pos.y+2.95; // chest height, even on mounds
+      // solve aim iteratively: lead the wander + ballistic drop, refined with real flight time
+      let tf=dist/vel, aim=target.pos.clone();
+      for(let it=0;it<2;it++){
+        aim.set(target.pos.x+(target.vx||0)*tf*0.6, target.pos.y+1.4+0.5*-GRAVITY*tf*tf, target.pos.z+(target.vz||0)*tf*0.6);
+        tf=aim.distanceTo(origin)/vel;
+      }
+      const dir=new THREE.Vector3().subVectors(aim,origin).normalize();
       const mesh=new THREE.Mesh(PROJECTILE_GEO,PROJECTILE_MAT);mesh.castShadow=true;mesh.position.copy(origin);scene.add(mesh);
-      projectiles.push({mesh,vel:dir.clone().multiplyScalar(24),from:'friendly',life:0,radius:0.25,ownerId:null});
+      projectiles.push({mesh,vel:dir.clone().multiplyScalar(vel),from:'friendly',life:0,radius:0.25,ownerId:null});
       s.nextThrow=1.2+Math.random()*1.5;
     }
     if(s.hitFlash>0){s.hitFlash-=dt*3;s.body.material.emissive.setRGB(s.hitFlash,0,0);s.body.material.emissiveIntensity=Math.max(0,s.hitFlash);}
@@ -1093,9 +1123,12 @@ function updateSnowmen(dt){
       if(s.nextThrow<=0&&dist<tr){throwSnowballFromSnowman(s);s.nextThrow=(D.throwCdMin||1.8)+Math.random()*(D.throwCdSpan||2.2);}}
     else if(dist>tr+4){moveDir=toP.clone().normalize();speed=2.5*sp;}
     const next=s.pos.clone().addScaledVector(moveDir,speed*dt);
+    // track velocity so allies can lead their shots at moving snowmen
+    s.vx=(next.x-s.pos.x)/Math.max(dt,0.001); s.vz=(next.z-s.pos.z)/Math.max(dt,0.001);
     if(Math.abs(next.x)<WORLD_SIZE-1.5&&Math.abs(next.z)<WORLD_SIZE-1.5&&!collidesWithWall(next.x,next.z)){
       s.pos.copy(next);
     } else {
+      s.vx=0; s.vz=0; // blocked — velocity is zero this frame
       // blocked by wall or boundary — try to sidestep
       s.yaw += (Math.random()*0.5+0.5) * (Math.random()<0.5?1:-1) * Math.PI/2;
     }
@@ -1999,10 +2032,7 @@ function updateGrabIndicator(){
   if(!state.started||state.gameOver||mpDead){ind.classList.remove('show');return;}
   const cap=upgrades.capacity.value();
   if(state.ammo>=cap){ind.textContent='Full! ('+state.ammo+'/'+cap+')';ind.classList.add('show');return;}
-  ind.innerHTML='Press <span class="key">E</span> to grab snow';
-  // use findBestGrabTarget which includes auto-target for close piles
-  const target = findBestGrabTarget();
-  ind.classList.toggle('show', !!target);
+  ind.classList.remove('show'); // press-E popup removed — only the "Full!" badge above the ammo panel remains
 }
 
 // ==================================================================
@@ -2315,8 +2345,11 @@ function startSinglePlayer(diff){
   buildFallingSnow(d.snowfall);
   spawnSnowmen(d.snowmen, d.snowmanSpeed);
   player.pos.set(0,1.7,10);player.vel.set(0,0,0);player.yaw=Math.PI;player.pitch=0;player.feetY=0;player.vy=0;player.onGround=true;
-  state.started=true;state.health=upgrades.maxHealth.value();state.ammo=upgrades.startAmmo.value();state.score=0;state.hits=0;state.gameOver=false;
+  state.started=true;state.health=upgrades.maxHealth.value();state.ammo=upgrades.startAmmo.value();state.score=0;state.hits=0;state.gameOver=false;state.spTime=0;
   state.paused=false; $('pause-screen').style.display='none';
+  // impossible mode: count-up survival timer (reuses the MP survival pill, canonical innerHTML)
+  $('survival-timer').innerHTML='<span id="survival-time">0:00</span>';
+  $('survival-timer').style.display = diff==='impossible' ? 'block' : 'none';
   resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
   renderer.domElement.requestPointerLock();
@@ -2883,6 +2916,7 @@ function startMpGame(){
   }
   // survival HUD elements
   const isSurvival = mpConfig.mode==='survival';
+  $('survival-timer').innerHTML='<span id="survival-time">3:00</span>';
   $('survival-timer').style.display = isSurvival ? 'block' : 'none';
   $('infected-banner').style.display = (isSurvival && mpInfected) ? 'block' : 'none';
   $('human-banner').style.display = (isSurvival && !mpInfected) ? 'block' : 'none';
@@ -2969,9 +3003,19 @@ function myTeamOf(){
 }
 
 // ---- Death (SP) ----
+function fmtSpTime(t){const m=Math.floor(t/60),s=Math.floor(t%60).toString().padStart(2,'0');return m+':'+s;}
+function impSurvivedHTML(newBest){
+  if(difficulty!=='impossible')return'';
+  let best=0;try{best=+(localStorage.getItem('ss_best_imp_time')||0);}catch(e){}
+  let h=' &nbsp; Survived: <b>'+fmtSpTime(state.spTime)+'</b>';
+  if(newBest)h+=' <span style="color:#ffe27a;font-weight:bold">NEW BEST!</span>';
+  else if(best>0)h+=' <span style="opacity:.75">best '+fmtSpTime(best)+'</span>';
+  return h;
+}
 function spGameOver(){
   state.gameOver=true; document.exitPointerLock();
   state.paused=false; $('pause-screen').style.display='none';
+  $('survival-timer').style.display='none';
   state.money+=state.score;
   playSound('death');
   // track best score for the top scores strip
@@ -2979,14 +3023,32 @@ function spGameOver(){
     const best=+(localStorage.getItem('ss_best_sp')||0);
     if(state.score>best) localStorage.setItem('ss_best_sp',String(state.score));
   }catch(e){}
+  // impossible mode: track best survival time
+  let impNewBest=false;
+  if(difficulty==='impossible'){
+    try{
+      const bestT=+(localStorage.getItem('ss_best_imp_time')||0);
+      impNewBest = state.spTime>bestT;
+      if(impNewBest) localStorage.setItem('ss_best_imp_time',String(state.spTime));
+    }catch(e){}
+  }
   $('death-title').textContent='YOU GOT FROZEN';
-  $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Hits: <b>'+state.hits+'</b>';
+  $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Hits: <b>'+state.hits+'</b>'+impSurvivedHTML(impNewBest);
   $('death-buttons').innerHTML='';
   const bHome=document.createElement('button');bHome.className='btn ghost';bHome.textContent='HOME';bHome.onclick=goHome;
   const bUp=document.createElement('button');bUp.className='btn ghost';bUp.textContent='UPGRADES';bUp.onclick=()=>{showUpgradeShop(false);};
   const bAgain=document.createElement('button');bAgain.className='btn green';bAgain.textContent='PLAY AGAIN';bAgain.onclick=()=>startSinglePlayer(difficulty);
-  $('death-buttons').appendChild(bHome);$('death-buttons').appendChild(bUp);$('death-buttons').appendChild(bAgain);
+  $('death-buttons').appendChild(bHome);const bCtl=document.createElement('button');bCtl.className='btn ghost';bCtl.textContent='CONTROLS';bCtl.onclick=()=>openControls('death');$('death-buttons').appendChild(bCtl);$('death-buttons').appendChild(bUp);$('death-buttons').appendChild(bAgain);
   showScreen('death-screen');
+}
+// ---- Controls page (opened from pause / death screens) ----
+let controlsReturn=null;
+function openControls(from){ controlsReturn=from; showScreen('controls-screen'); }
+function closeControls(){
+  $('controls-screen').style.display='none';
+  if(controlsReturn==='pause'){ $('pause-screen').style.display='flex'; }
+  else if(controlsReturn==='death'){ showScreen('death-screen'); }
+  controlsReturn=null;
 }
 // ---- Pause ----
 function togglePause(){
@@ -3061,12 +3123,12 @@ function showUpgradeShop(isMpRespawn){
 }
 function showSpDeathAfterUpgrade(){
   $('death-title').textContent='YOU GOT FROZEN';
-  $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Bank: <b>'+state.money+'</b>';
+  $('death-stats').innerHTML='Score: <b>'+state.score+'</b> &nbsp; Bank: <b>'+state.money+'</b>'+impSurvivedHTML();
   $('death-buttons').innerHTML='';
   const bHome=document.createElement('button');bHome.className='btn ghost';bHome.textContent='HOME';bHome.onclick=goHome;
   const bUp=document.createElement('button');bUp.className='btn ghost';bUp.textContent='UPGRADES';bUp.onclick=()=>showUpgradeShop(false);
   const bAgain=document.createElement('button');bAgain.className='btn green';bAgain.textContent='PLAY AGAIN';bAgain.onclick=()=>startSinglePlayer(difficulty);
-  $('death-buttons').appendChild(bHome);$('death-buttons').appendChild(bUp);$('death-buttons').appendChild(bAgain);
+  $('death-buttons').appendChild(bHome);const bCtl=document.createElement('button');bCtl.className='btn ghost';bCtl.textContent='CONTROLS';bCtl.onclick=()=>openControls('death');$('death-buttons').appendChild(bCtl);$('death-buttons').appendChild(bUp);$('death-buttons').appendChild(bAgain);
   $('hud').style.display='none';
   showScreen('death-screen');
 }
@@ -3187,7 +3249,10 @@ function tryMoneyCheat(){
 function setupInput(){
   // Q shows wall preview while held; C confirms wall. F fires magnet. G fires snow launch.
   addEventListener('keydown',e=>{
-    if(e.code==='Escape'&&state.started&&!state.gameOver&&!mpDead){ togglePause(); return; }
+    if((e.code==='Escape'||e.code==='KeyP')&&state.started&&!state.gameOver&&!mpDead){
+      if($('controls-screen').style.display==='flex'){ closeControls(); return; } // controls page open → back to pause
+      togglePause(); return;
+    }
     if(e.code==='KeyM'&&!e.repeat){ toggleAudio(); return; }
     if(e.code==='Tab'){ // hold Tab to show the centered leaderboard
       e.preventDefault();
@@ -3234,6 +3299,8 @@ function setupInput(){
   $('sound-btn').onclick=()=>toggleAudio();
   document.querySelectorAll('.diff-btn').forEach(b=>b.onclick=()=>startSinglePlayer(b.dataset.diff));
   $('pause-resume').onclick=()=>{ if(state.paused) togglePause(); };
+  $('pause-controls').onclick=()=>openControls('pause');
+  $('controls-back').onclick=closeControls;
   $('pause-home').onclick=()=>{ state.paused=false; $('pause-screen').style.display='none'; goHome(); };
   $('pause-btn').onclick=()=>togglePause();
   function mpTransportMode(){ const r=document.querySelector('input[name="mp-transport"]:checked'); return r?r.value:'server'; }
@@ -3376,6 +3443,11 @@ function animate(){
       updateMagnetParticles(dt);
       updateSnowRegen(dt);
       updateBuild(dt);
+      // impossible mode survival timer (count-up, frozen while paused — this whole block is skipped then)
+      if(gameMode==='sp'&&difficulty==='impossible'){
+        state.spTime+=dt;
+        const el=$('survival-time'); if(el) el.textContent=fmtSpTime(state.spTime);
+      }
       updateGrabIndicator();
       updateHighlights();
       updateAbilityHUD();
@@ -3400,6 +3472,9 @@ window.__dbg = {
   get scene(){ return scene; }, get camera(){ return camera; }, get state(){ return state; },
   get spawnShieldT(){ return spawnShieldT; },
   convertRemote: (id)=>{ const rp=remotePlayers.get(id); if(rp) convertRemoteToSnowman(rp); return rp?rp.isSnowman:null; },
+  openControls, closeControls, spGameOver, get difficulty(){ return difficulty; }, get pauseState(){ return state.paused; },
+  get friendlySnowmen(){ return friendlySnowmen; }, spawnFriendlySnowman,
+  get snowmen(){ return snowmen; },
 };
 
 // ---- Boot ----
