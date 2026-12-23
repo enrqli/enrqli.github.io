@@ -2413,6 +2413,53 @@ function updateMpSnowmenSpawnAnim(dt){
 }
 
 // ==================================================================
+//  PLAY ANALYTICS — silent, owner-only. Nothing is ever shown in-game.
+//  The client posts: visit (page open) + session start/heartbeat/end to
+//  the game server (/api/track). The owner reads totals at /stats?key=…
+//  (secret link). Regular visitors see no UI, button or counter at all.
+// ==================================================================
+let trackUid=null,trackSid=null,trackMode=null,trackAcc=0,trackLast=0;
+try{
+  trackUid=localStorage.getItem('ss_uid');
+  if(!trackUid){ trackUid='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); try{localStorage.setItem('ss_uid',trackUid);}catch(e){} }
+}catch(e){ trackUid=null; }
+if(trackUid) trackPost({t:'visit',uid:trackUid}); // page opened (server dedupes per person)
+function trackPost(body,beacon){
+  try{
+    const s=JSON.stringify(body);
+    if(beacon&&navigator.sendBeacon){ navigator.sendBeacon('/api/track',new Blob([s],{type:'application/json'})); return; }
+    fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:s,keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+function trackSessionStart(mode){
+  if(!trackUid) return;
+  if(trackSid){ trackMode=mode||trackMode; return; } // play-again / next MP round: same session keeps running
+  trackSid='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  trackMode=mode||'unknown'; trackAcc=0; trackLast=Date.now();
+  trackPost({t:'start',uid:trackUid,sid:trackSid,mode:trackMode});
+}
+function trackSessionEnd(){
+  if(!trackSid) return;
+  trackPost({t:'end',sid:trackSid,dur:Math.round(trackAcc)},true);
+  trackSid=null;trackMode=null;
+}
+let trackWallLast=Date.now();
+function trackTick(){
+  const now=Date.now();
+  const gap=Math.min(now-trackWallLast,1000); // wall-clock; ≤1s so hidden-tab pauses don't count
+  trackWallLast=now;
+  if(!state.started||state.paused||state.gameOver) return;
+  if(gameMode==='mp'&&mpState!=='playing') return;
+  if(!trackSid){ trackSessionStart(gameMode==='mp'?('mp-'+mpConfig.mode):('sp-'+difficulty)); if(!trackSid) return; }
+  trackAcc+=gap/1000;
+  if(now-trackLast>15000){ trackLast=now; trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)}); }
+}
+addEventListener('pagehide',()=>{ try{ trackSessionEnd(); }catch(e){} });
+document.addEventListener('visibilitychange',()=>{ // tab hidden → push current duration so short plays aren't lost
+  try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)}); }catch(e){}
+});
+
+// ==================================================================
 //  GAME FLOW
 // ==================================================================
 function startSinglePlayer(diff){
@@ -2434,6 +2481,7 @@ function startSinglePlayer(diff){
   $('survival-timer').style.display = diff==='impossible' ? 'block' : 'none';
   resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
+  trackSessionStart('sp-'+diff); // analytics (silent)
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function clearWorld(){
@@ -3005,6 +3053,7 @@ function startMpGame(){
   showScreen(null);$('hud').style.display='block';updateHUD();updateScoreboard();
   giveSpawnShield(); // everyone is briefly invincible at spawn
   state.started=true;
+  trackSessionStart('mp-'+mpConfig.mode); // analytics (silent)
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function onMpDeath(){
@@ -3148,6 +3197,7 @@ function togglePause(){
   }
 }
 function goHome(){
+  trackSessionEnd(); // analytics (silent)
   // reset everything
   state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;mpPendingAction=null;
   mpShopOpen=false;mpPendingRespawn=false;
@@ -3513,6 +3563,7 @@ function updateMinimap(){
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
+  trackTick(); // analytics: accumulate engaged play seconds (wall-clock, silent)
   if(state.started&&!state.gameOver){
     if(!state.paused){
       if(gameMode==='sp'||(gameMode==='mp'&&state.mpAlive)) updatePlayer(dt);
