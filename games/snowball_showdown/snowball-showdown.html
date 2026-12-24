@@ -252,9 +252,37 @@
       <button class="btn ghost small" id="sound-btn">SOUND: ON</button>
       <button class="btn ghost small" id="settings-btn">SETTINGS</button>
       <button class="btn ghost small fs-btn">FULLSCREEN: OFF</button>
+      <button class="btn ghost small" id="account-btn">ACCOUNT: OFF</button>
     </div>
     <div class="home-tip" id="home-tip">customize keys &amp; touch controls in SETTINGS</div>
   </div>
+</div>
+
+<!-- ===== ACCOUNT (saves coins & upgrades — server when configured, this device otherwise) ===== -->
+<div id="account-screen" class="screen flex" style="display:none;background:rgba(4,10,22,.94);z-index:120;">
+  <h1 class="title" style="font-size:40px;">ACCOUNT</h1>
+  <div class="panel" style="text-align:left;max-width:420px;width:92vw;">
+    <div id="acc-out" style="display:none;">
+      <div style="font-size:15px;margin-bottom:6px;">Signed in as <b id="acc-name" style="color:#4dff8a;"></b></div>
+      <div style="font-size:12px;opacity:.65;margin-bottom:14px;">Snow Coins &amp; upgrade levels save automatically and load on any device you sign in from.</div>
+      <div class="row" style="gap:10px;justify-content:flex-start;">
+        <button class="btn green small" id="acc-save">SAVE NOW</button>
+        <button class="btn ghost small" id="acc-logout">LOG OUT</button>
+      </div>
+      <div id="acc-status-in" style="font-size:12px;color:#7f9cc0;margin-top:10px;min-height:14px;"></div>
+    </div>
+    <div id="acc-in">
+      <div class="field"><label>Player name</label><input class="text-in" id="acc-name-in" maxlength="16" placeholder="name" style="width:230px;text-align:left;"></div>
+      <div class="field"><label>Password</label><input class="text-in" id="acc-pass-in" type="password" maxlength="64" placeholder="password" style="width:230px;text-align:left;"></div>
+      <div class="row" style="gap:10px;justify-content:flex-start;">
+        <button class="btn green small" id="acc-login">SIGN IN</button>
+        <button class="btn small" id="acc-register">CREATE ACCOUNT</button>
+      </div>
+      <div id="acc-status" style="font-size:12px;color:#ff6b6b;margin-top:10px;min-height:14px;"></div>
+      <div style="font-size:11px;opacity:.55;margin-top:8px;">Saves to the game server when one is configured (automatic here; on GitHub Pages it uses the baked server URL). Without a server your progress still saves on this device.</div>
+    </div>
+  </div>
+  <button class="btn ghost" id="acc-back" style="margin-top:16px;">BACK</button>
 </div>
 
 <!-- ===== OWNER STATS (hidden — opens via secret gesture + key only) ===== -->
@@ -1463,15 +1491,19 @@ function updateProjectiles(dt){
       // hit snowmen
       for(const s of snowmen){if(s.frozen)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z;if(Math.sqrt(dx*dx+dz*dz)<1.0&&p.mesh.position.y>0.3&&p.mesh.position.y<3.4){
         onSnowmanHit(s,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}
-      // MP: hit remote players (attacker-authoritative). Disabled in survival — the VICTIM
-      // detects infected hits and reports them, so a human must actually be killed to convert.
+      // MP: hit remote players (attacker-reported — fixes "I see the hit, they don't take damage":
+      // the shooter's report is relayed and the victim applies it on their own health pool).
+      // Disabled in survival — the VICTIM detects infected hits and reports them there.
       if(gameMode==='mp'&&p.mesh.parent&&mpConfig.mode!=='survival'){for(const[id,rp] of remotePlayers){if(!rp.alive)continue;
         if(mpConfig.mode==='teams'){const mt=myTeamOf(),rt=rp.team||0;if(mt&&rt&&mt===rt)continue;} // no friendly fire in teams
         if(rp.shieldUntilRemote&&Date.now()<rp.shieldUntilRemote){spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;} // spawn shield blocks it
         const dx=p.mesh.position.x-rp.pos.x,dz=p.mesh.position.z-rp.pos.z,dy=p.mesh.position.y-rp.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
-        // victim-authoritative: the victim applies the damage and reports the kill — visual feedback only here
+        // attacker-authoritative: report this hit to the host/server — it validates (shield, teams,
+        // snow-launch volley cap) and relays it; the victim then applies the damage themselves
         rp.hitFlash=1.0; // instant local feedback: the player I hit turns red for ~1s
-        playHitSound(0.8);spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
+        playHitSound(0.8);spawnPoof(p.mesh.position.clone(),10);scene.remove(p.mesh);projectiles.splice(i,1);
+        if(mpOnline()) sendWS({type:'hit',targetId:id,attackerId:myPlayerId,damage:Math.round(p.dmg||12),snowLaunch:!!p.snowLaunch});
+        break;}}}
       // MP: hit host-simulated snowmen
       if(gameMode==='mp'&&p.mesh.parent){for(let si=0;si<mpSnowmenMeshes.length;si++){const s=mpSnowmenMeshes[si];if(!s||s.frozen||s.spawning>0)continue;const dx=p.mesh.position.x-s.pos.x,dz=p.mesh.position.z-s.pos.z,dy=p.mesh.position.y-s.pos.y;if(Math.sqrt(dx*dx+dz*dz)<1.0&&dy>0.3&&dy<3.4){
         onMpSnowmanHit(si,p);scene.remove(p.mesh);projectiles.splice(i,1);break;}}}
@@ -2105,7 +2137,11 @@ function tryAirstrike(){
     mesh.position.y += (Math.random()-0.5) * 0.3;
     mesh.position.z += (Math.random()-0.5) * 0.3;
     scene.add(mesh);
-    projectiles.push({mesh, vel:v, from:'player', life:0, radius:0.25, ownerId:myPlayerId, snowLaunch:true});
+    const launchDmg = upgrades.damage.value()+Math.random()*5;
+    const launchBall = gameMode==='mp' ? myPlayerId+'-'+(++mpBallSeq) : null;
+    projectiles.push({mesh, vel:v, from:'player', life:0, radius:0.25, ownerId:myPlayerId, snowLaunch:true, ballId:launchBall, dmg:launchDmg});
+    // MP: relay every barrage ball so others see it (and its hit reports carry snowLaunch → volley cap)
+    if(gameMode==='mp'&&mpOnline()) sendWS({type:'snowball',ballId:launchBall,pos:[mesh.position.x,mesh.position.y,mesh.position.z],vel:[v.x,v.y,v.z],infected:mpConfig.mode==='survival'&&mpInfected,dmg:Math.round(launchDmg)});
   }
   spawnPoof(start.clone(), 16);
   playSound('launch');
@@ -2170,6 +2206,7 @@ function updateHUD(){
 // award Snow Coins with a floating "+N" popup (works in SP and MP)
 function awardMoney(amount,label){
   state.money+=amount;
+  ssMarkDirty(); // account save (server if signed in, localStorage always)
   updateHUD();
   const bank=$('bank-line');
   if(!bank) return;
@@ -2577,12 +2614,13 @@ function updateMpSnowmenSpawnAnim(dt){
 //  ?stats=<game-server-url> — it is remembered and analytics + the owner
 //  panel then talk to that server cross-origin.
 // ==================================================================
+const SS_STATS_SERVER=''; // ← GAME-SERVER URL for copies hosted on GitHub Pages etc. (e.g. 'https://snowball-server-abcd.onrender.com'). Leave '' when the server itself serves this file. Tracks every visitor + relays server-room MP.
 let STATS_BASE='';
 try{
   const sq=new URLSearchParams(location.search).get('stats');
   if(sq){ STATS_BASE=sq.trim().replace(/\/+$/,''); if(STATS_BASE) localStorage.setItem('ss_stats_base',STATS_BASE); }
-  else STATS_BASE=localStorage.getItem('ss_stats_base')||'';
-}catch(e){ STATS_BASE=''; }
+  else STATS_BASE=localStorage.getItem('ss_stats_base')||SS_STATS_SERVER||'';
+}catch(e){ STATS_BASE=SS_STATS_SERVER||''; }
 if(STATS_BASE&&STATS_BASE===location.origin) STATS_BASE=''; // page already served by the stats server itself
 let trackUid=null,trackSid=null,trackMode=null,trackAcc=0,trackLast=0;
 try{
@@ -2622,9 +2660,88 @@ function trackTick(){
 }
 addEventListener('pagehide',()=>{ try{ trackSessionEnd(); }catch(e){} });
 document.addEventListener('visibilitychange',()=>{ // tab hidden → push current duration so short plays aren't lost
-  try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)});
-    if(document.visibilityState==='hidden'&&gtmPlayStartMs>0) stopPlayTracking('session_end', { score: gameMode === 'mp' ? state.kills : state.score }); }catch(e){}
+  try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)}); }catch(e){}
 });
+
+// ==================================================================
+//  ACCOUNT — saves Snow Coins + SP upgrade levels. Server-backed when
+//  a game server is configured (same origin, or SS_STATS_SERVER on
+//  GitHub Pages); always mirrored to localStorage as a fallback.
+//  NOTE: SP progression is snapshotted in spProgress because MP rounds
+//  intentionally reset upgrade levels — leaving MP restores them.
+// ==================================================================
+let ssToken=null,ssUser=null,ssDirty=false,ssSaveTimer=null;
+try{ ssToken=localStorage.getItem('ss_token')||null; ssUser=localStorage.getItem('ss_user')||null; }catch(e){}
+const spProgress={ money:0, upgrades:{} };
+function ssSnapshotSp(){ spProgress.upgrades={}; for(const k in upgrades) spProgress.upgrades[k]=upgrades[k].level|0; }
+function ssProfile(){ return { money:Math.floor(state.money||0), upgrades:{...spProgress.upgrades} }; }
+function applyProfile(d){
+  if(!d||typeof d!=='object') return false;
+  if(typeof d.money==='number'&&d.money>=0) state.money=d.money;
+  if(d.upgrades&&typeof d.upgrades==='object'){
+    spProgress.upgrades={};
+    for(const k in upgrades){ const v=d.upgrades[k]; if(typeof v==='number'&&v>=0){ upgrades[k].level=Math.min(upgrades[k].max===Infinity?99:upgrades[k].max,Math.floor(v)); spProgress.upgrades[k]=upgrades[k].level; } }
+  }
+  updateHUD(); return true;
+}
+function ssLocalSave(){ try{ localStorage.setItem('ss_profile',JSON.stringify(ssProfile())); }catch(e){} }
+function ssLocalLoad(){ try{ const d=JSON.parse(localStorage.getItem('ss_profile')||'null'); if(d) applyProfile(d); }catch(e){} }
+function ssAuthFetch(body){
+  return fetch(STATS_BASE+'/api/account',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),keepalive:true})
+    .then(r=>r.json()).catch(()=>({ok:false,error:'Cannot reach the game server.'}));
+}
+function ssPushSave(beacon){
+  if(!ssToken){ ssLocalSave(); return; }
+  const p=JSON.stringify({token:ssToken,data:ssProfile()});
+  try{
+    if(beacon&&navigator.sendBeacon){ navigator.sendBeacon(STATS_BASE+'/api/save',new Blob([p],{type:'text/plain;charset=utf-8'})); }
+    else fetch(STATS_BASE+'/api/save',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:p,keepalive:true}).catch(()=>{});
+  }catch(e){}
+  ssDirty=false; ssLocalSave();
+}
+function ssMarkDirty(){ ssDirty=true; if(ssSaveTimer) return; ssSaveTimer=setTimeout(()=>{ ssSaveTimer=null; ssPushSave(); },3000); }
+function ssSetAuth(tok,name){ ssToken=tok; ssUser=name; try{ localStorage.setItem('ss_token',tok); localStorage.setItem('ss_user',name); }catch(e){} updateAccountUI(); }
+function ssSignOut(){ try{ localStorage.removeItem('ss_token'); localStorage.removeItem('ss_user'); }catch(e){} ssToken=null; ssUser=null; updateAccountUI(); }
+async function ssLogin(name,pass,register){
+  const r=await ssAuthFetch({action:register?'register':'login',name,pass});
+  if(r&&r.ok){ ssSetAuth(r.token,r.name); applyProfile(r.data); ssLocalSave(); return {ok:true}; }
+  return {ok:false,error:(r&&r.error)||'Sign in failed.'};
+}
+async function ssAutoRestore(){ // silent: pull the server save on boot when a token exists
+  if(!ssToken) return;
+  try{
+    const r=await fetch(STATS_BASE+'/api/save?key='+encodeURIComponent(ssToken),{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+    if(r&&r.ok&&r.data){ applyProfile(r.data); if(r.name){ ssUser=r.name; try{ localStorage.setItem('ss_user',ssUser); }catch(e){} } updateAccountUI(); }
+    else if(r&&!r.ok) ssSignOut(); // token expired/invalid
+  }catch(e){}
+}
+function updateAccountUI(){
+  const b=$('account-btn'); if(b) b.textContent='ACCOUNT: '+(ssUser?ssUser.toUpperCase():'OFF');
+  const outEl=$('acc-out'),inEl=$('acc-in'); if(!outEl||!inEl) return;
+  outEl.style.display=ssUser?'block':'none'; inEl.style.display=ssUser?'none':'block';
+  const n=$('acc-name'); if(n) n.textContent=ssUser||'';
+}
+ssLocalLoad(); updateAccountUI(); ssAutoRestore();
+try{ if(ssUser){ const mn=$('mp-name'); if(mn&&!mn.value) mn.value=ssUser; } }catch(e){}
+setInterval(()=>{ if(ssDirty&&ssToken) ssPushSave(); },45000);
+addEventListener('pagehide',()=>{ if(ssToken&&ssDirty) ssPushSave(true); });
+// account screen buttons
+$('account-btn').onclick=()=>showScreen('account-screen');
+$('acc-back').onclick=()=>showScreen('home-screen');
+async function accDoAuth(register){
+  const st=$('acc-status'), name=$('acc-name-in').value.trim(), pass=$('acc-pass-in').value;
+  if(!name||!pass){ st.textContent='Enter a name and a password.'; return; }
+  st.style.color='#ffd76b'; st.textContent=register?'Creating account…':'Signing in…';
+  const r=await ssLogin(name,pass,register);
+  if(r.ok){ updateAccountUI(); const si=$('acc-status-in'); if(si) si.textContent='Welcome, '+name+'! Progress is saving.'; }
+  else { st.style.color='#ff6b6b'; st.textContent=r.error||'Sign in failed.'; }
+}
+$('acc-login').onclick=()=>accDoAuth(false);
+$('acc-register').onclick=()=>accDoAuth(true);
+$('acc-save').onclick=()=>{ ssPushSave(); const si=$('acc-status-in'); if(si) si.textContent='Saved'+(ssToken?' to the server.':' on this device (no server configured).'); };
+$('acc-logout').onclick=()=>{ if(ssToken) ssPushSave(); ssSignOut(); };
+$('acc-name-in').addEventListener('keydown',e=>{ if(e.key==='Enter') accDoAuth(false); });
+$('acc-pass-in').addEventListener('keydown',e=>{ if(e.key==='Enter') accDoAuth(false); });
 
 // ---- Hidden owner-stats access: type "stats" on the home screen, or tap the home tip 5× ----
 (function(){
@@ -2704,35 +2821,6 @@ document.addEventListener('visibilitychange',()=>{ // tab hidden → push curren
 // ==================================================================
 //  GAME FLOW
 // ==================================================================
-// ---- GTM / GA4 Playtime Helpers ----
-let gtmPlayStartMs = 0;
-let gtmPlayMode = '';
-
-function pushGameEvent(eventName, params = {}) {
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    event: eventName,
-    ...params
-  });
-}
-
-function startPlayTracking(modeLabel) {
-  gtmPlayStartMs = Date.now();
-  gtmPlayMode = modeLabel;
-  pushGameEvent('game_start', { game_mode: modeLabel });
-}
-
-function stopPlayTracking(eventName, extraParams = {}) {
-  if (!gtmPlayStartMs) return;
-  const durationSeconds = Math.max(1, Math.round((Date.now() - gtmPlayStartMs) / 1000));
-  pushGameEvent(eventName, {
-    game_mode: gtmPlayMode,
-    duration_seconds: durationSeconds,
-    ...extraParams
-  });
-  gtmPlayStartMs = 0;
-}
-
 function startSinglePlayer(diff){
   gameMode='sp'; difficulty=diff;
   const d=DIFF[diff];
@@ -2753,7 +2841,6 @@ function startSinglePlayer(diff){
   resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
   trackSessionStart('sp-'+diff); // analytics (silent)
-  startPlayTracking('sp-' + diff);
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function clearWorld(){
@@ -2797,7 +2884,10 @@ function mpWsUrl(){
     if(/^wss?:\/\//i.test(q)) return q;
     return (location.protocol==='https:'?'wss://':'ws://')+q;
   }
-  // default: same host that served this page (preview sandbox / local server)
+  // default: same host that served this page; when the page is hosted statically with a
+  // baked server URL (SS_STATS_SERVER), use that server for room relay as well
+  const srv=SS_STATS_SERVER.replace(/^https?:\/\//i,'').replace(/\/+$/,'');
+  if(srv&&srv!==location.host) return ((location.protocol==='https:'||location.protocol==='file:')?'wss://':'ws://')+srv;
   const proto = location.protocol==='https:'?'wss:':'ws:';
   return proto+'//'+location.host;
 }
@@ -3042,21 +3132,15 @@ function p2pHit(me,m){
     const key=me.id+'_'+tgt.id; const now=Date.now();
     if(!room.snowVolley||room.snowVolley.key!==key||now-room.snowVolley.start>3000){ room.snowVolley={key,start:now,maxDmg:tgt.health*0.5,dealt:0}; }
     const remaining=room.snowVolley.maxDmg-room.snowVolley.dealt;
-    if(remaining<=0){ p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id}); return; }
+    if(remaining<=0){ p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id,dmg:0}); return; }
     m.damage=Math.min(m.damage||12,remaining);
     room.snowVolley.dealt+=m.damage;
   }
-  tgt.health-=m.damage||12;
-  if(tgt.health<=0){
-    tgt.alive=false; tgt.deaths++; me.kills++;
-    tgt.respawnAt=Date.now()+5000;
-    p2pBroadcast(room,{type:'kill',victimId:tgt.id,killerId:me.id,killerName:me.name});
-    p2pSendRoster(room);
-    p2pCheckWin(room);
-    setTimeout(()=>{ if(p2pRoom===room&&room.state==='playing'&&room.players.has(tgt.id)){ tgt.alive=true; tgt.health=100; tgt.shieldUntil=Date.now()+1500; p2pBroadcast(room,{type:'respawn',id:tgt.id}); } },5000);
-  } else {
-    p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id});
-  }
+  // victim-authoritative health: the victim applies the reported damage on their own pool
+  // and reports their own death ('died' → kill awarded). The host only tracks health here
+  // for the snow-launch volley cap — no host-side kill, so lag can't kill a survivor.
+  tgt.health=Math.max(0,tgt.health-(m.damage||12));
+  p2pBroadcast(room,{type:'damage',id:tgt.id,health:tgt.health,byId:me.id,dmg:m.damage||12});
 }
 function p2pCheckWin(room){
   if(room.state!=='playing') return;
@@ -3139,9 +3223,14 @@ function handleMPMsg(m){
       break;
     }
     case 'damage': {
-      if(m.id===myPlayerId){ if(!shieldActive()){ state.health=m.health; state.lastDamageTime=clock.getElapsedTime(); flashHit(); playSound('player_hurt'); updateHUD(); } }
       // reward the attacker for confirmed hits so MP earns upgrade money
       if(m.byId===myPlayerId){ awardMoney(2,'+2'); }
+      if(m.id===myPlayerId){ // victim applies the reported damage on their OWN health pool (maxHealth/regen respected)
+        if(!shieldActive()&&!mpDead&&(m.dmg||0)>0){
+          applyLocalDamage(m.dmg);
+          if(state.health<=0){ state.health=0; reportDied({killerId:m.byId||null}); } // victim-authoritative death
+        }
+      }
       const rp=remotePlayers.get(m.id);if(rp){
         rp.alive=true;
         flashRemotePlayer(rp); // victim glows red for ~1s on every client
@@ -3299,7 +3388,8 @@ function startMpGame(){
   // clear world and rebuild for MP
   gameMode='mp';
   clearWorld(); buildBoundary(1.0); buildDecorations(1.0); buildFallingSnow(1000);
-  // reset upgrades (no upgrades at start per user request)
+  // reset upgrades (no upgrades at start per user request) — SP levels are snapshotted first so they survive MP
+  ssSnapshotSp();
   for(const u of Object.values(upgrades)) u.level=0;
   state.kills=0;state.deaths=0;state.ammo=upgrades.startAmmo.value();state.health=upgrades.maxHealth.value();state.mpAlive=true;mpDead=false;state.gameOver=false;
   player.pos.set(0,1.7,10);player.vel.set(0,0,0);player.yaw=Math.PI;player.pitch=0;player.feetY=0;player.vy=0;player.onGround=true;
@@ -3326,7 +3416,6 @@ function startMpGame(){
   giveSpawnShield(); // everyone is briefly invincible at spawn
   state.started=true;
   trackSessionStart('mp-'+mpConfig.mode); // analytics (silent)
-  startPlayTracking('mp-' + mpConfig.mode);
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function onMpDeath(){
@@ -3361,7 +3450,6 @@ function onMpRespawn(asInfected){
   updateHUD();
 }
 function showWinScreen(m){
-  stopPlayTracking('game_win', { kills: state.kills, deaths: state.deaths });
   mpState='ended';
   $('survival-timer').style.display='none';
   $('infected-banner').style.display='none';
@@ -3418,7 +3506,6 @@ function impSurvivedHTML(newBest){
   return h;
 }
 function spGameOver(){
-  stopPlayTracking('game_over', { score: state.score, hits: state.hits });
   state.gameOver=true; document.exitPointerLock();
   state.paused=false; $('pause-screen').style.display='none';
   $('survival-timer').style.display='none';
@@ -3623,11 +3710,12 @@ function togglePause(){
   }
 }
 function goHome(){
-  stopPlayTracking('session_end', { score: gameMode === 'mp' ? state.kills : state.score });
   trackSessionEnd(); // analytics (silent)
   // reset everything
   state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;mpPendingAction=null;
   mpShopOpen=false;mpPendingRespawn=false;
+  for(const k in spProgress.upgrades) if(upgrades[k]) upgrades[k].level=spProgress.upgrades[k]|0; // SP progression survives MP (MP resets levels per round)
+  ssMarkDirty();
   gameMode='sp';   // leave mp mode so the socket onclose doesn't start a reconnect loop on the home screen
   spawnShieldT=0; if(playerShield) playerShield.visible=false;
   const sbEl=$('scoreboard'); if(sbEl) sbEl.style.display='none';
@@ -3719,7 +3807,7 @@ function renderUpgrades(){
     sl.oninput=()=>{ state.launchSpread=parseFloat(sl.value); card.querySelector('#ls-val').textContent=state.launchSpread.toFixed(2)+' — '+spreadWord(); };
   }
   $('upgrade-money').textContent=state.money;
-  c.querySelectorAll('.buy-btn').forEach(b=>{if(!b.disabled)b.onclick=()=>{const u=upgrades[b.dataset.key];if(u.level>=u.max)return;const cost=upgradeCost(u);if(state.money<cost)return;state.money-=cost;u.level++;playSound('upgrade');renderUpgrades();};});
+  c.querySelectorAll('.buy-btn').forEach(b=>{if(!b.disabled)b.onclick=()=>{const u=upgrades[b.dataset.key];if(u.level>=u.max)return;const cost=upgradeCost(u);if(state.money<cost)return;state.money-=cost;u.level++;if(gameMode!=='mp') spProgress.upgrades[b.dataset.key]=u.level; ssMarkDirty();playSound('upgrade');renderUpgrades();};});
 }
 
 // ---- Player hit ----
@@ -3786,10 +3874,9 @@ function onRemoteBallHitMe(p){
     }
     return;
   }
-  // ffa / teams
-  if(mpConfig.mode==='teams'&&rp){ const mt=myTeamOf(),at=rp.team||0; if(mt&&at&&mt===at){ spawnPoof(p.mesh.position.clone(),8); return; } }
-  applyLocalDamage(p.dmg||12);
-  if(state.health<=0){ reportDied({killerId:p.ownerId}); }
+  // ffa / teams: the attacker's hit report (relayed via host/server) is authoritative — my own
+  // simulation of their ball is visual only, so lag can't make a real hit "miss" on my side
+  spawnPoof(p.mesh.position.clone(),8);
 }
 function onMpDeathLocal(){ reportDied({}); } // legacy alias
 
