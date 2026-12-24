@@ -2563,20 +2563,32 @@ function updateMpSnowmenSpawnAnim(dt){
 // ==================================================================
 //  PLAY ANALYTICS — silent, owner-only. Nothing is ever shown in-game.
 //  The client posts: visit (page open) + session start/heartbeat/end to
-//  the game server (/api/track). The owner reads totals at /stats?key=…
-//  (secret link). Regular visitors see no UI, button or counter at all.
+//  the stats server (/api/track). The owner reads totals at /stats?key=…
+//  (secret link) or the hidden in-game panel. Regular visitors see no
+//  UI, button or counter at all.
+//  STATS_BASE: same-origin by default. If the game is hosted statically
+//  (GitHub Pages, itch.io, a plain file…), open the page ONCE with
+//  ?stats=<game-server-url> — it is remembered and analytics + the owner
+//  panel then talk to that server cross-origin.
 // ==================================================================
+let STATS_BASE='';
+try{
+  const sq=new URLSearchParams(location.search).get('stats');
+  if(sq){ STATS_BASE=sq.trim().replace(/\/+$/,''); if(STATS_BASE) localStorage.setItem('ss_stats_base',STATS_BASE); }
+  else STATS_BASE=localStorage.getItem('ss_stats_base')||'';
+}catch(e){ STATS_BASE=''; }
+if(STATS_BASE&&STATS_BASE===location.origin) STATS_BASE=''; // page already served by the stats server itself
 let trackUid=null,trackSid=null,trackMode=null,trackAcc=0,trackLast=0;
 try{
   trackUid=localStorage.getItem('ss_uid');
   if(!trackUid){ trackUid='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); try{localStorage.setItem('ss_uid',trackUid);}catch(e){} }
 }catch(e){ trackUid=null; }
 if(trackUid) trackPost({t:'visit',uid:trackUid}); // page opened (server dedupes per person)
-function trackPost(body,beacon){
+function trackPost(body,beacon){ // text/plain body = CORS-safelisted → no preflight needed cross-origin; server parses JSON from the raw body
   try{
     const s=JSON.stringify(body);
-    if(beacon&&navigator.sendBeacon){ navigator.sendBeacon('/api/track',new Blob([s],{type:'application/json'})); return; }
-    fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:s,keepalive:true}).catch(()=>{});
+    if(beacon&&navigator.sendBeacon){ navigator.sendBeacon(STATS_BASE+'/api/track',new Blob([s],{type:'text/plain;charset=utf-8'})); return; }
+    fetch(STATS_BASE+'/api/track',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:s,keepalive:true}).catch(()=>{});
   }catch(e){}
 }
 function trackSessionStart(mode){
@@ -2622,11 +2634,16 @@ document.addEventListener('visibilitychange',()=>{ // tab hidden → push curren
   function osAgo(ts){ const s=Math.max(0,Math.floor((Date.now()-ts)/1000)); if(s<60)return s+'s ago'; const m=Math.floor(s/60); if(m<60)return m+'m ago'; const h=Math.floor(m/60); if(h<24)return h+'h ago'; return Math.floor(h/24)+'d ago'; }
   function osEscape(x){ return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function osRender(key){
-    fetch('/api/stats?key='+encodeURIComponent(key),{cache:'no-store'})
-      .then(r=>{ if(!r.ok) throw new Error('bad key'); return r.json(); })
+    fetch(STATS_BASE+'/api/stats?key='+encodeURIComponent(key),{cache:'no-store'})
+      .then(r=>{
+        if(!r.headers.get('x-stats-server')) throw new Error('unreachable'); // answered by something else (e.g. a static host's 404 page)
+        if(!r.ok) throw new Error('bad key');
+        return r.json();
+      })
       .then(d=>{
         try{ sessionStorage.setItem('ss_oskey',key); }catch(e){}
         $('os-keywrap').style.display='none'; $('os-err').style.display='none';
+        try{ $('os-refreshed').textContent='updated '+new Date().toLocaleTimeString(); }catch(e){}
         const b=$('os-body'); b.style.display='block';
         b.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;margin:18px 0;">'
           +osCard(d.total.visitors,'Unique visitors')+osCard(d.total.players,'People who played')
@@ -2636,11 +2653,24 @@ document.addEventListener('visibilitychange',()=>{ // tab hidden → push curren
           +osTable(['Day','Visitors','Players','Sessions','Play time'],(d.days||[]).map(x=>[osEscape(x.d),x.v,x.p,x.s,osFmtDur(x.secs)]))
           +'<div style="font-size:13px;color:#9fb8d8;margin:8px 0 6px;">Recent sessions</div>'
           +osTable(['When','Mode','Duration','Player'],(d.recent||[]).map(x=>[osAgo(x.ts),osEscape(x.mode),osFmtDur(x.dur),osEscape(x.uid)+'…']))
-          +'<div style="font-size:11px;color:#51698a;">Auto-refreshes every 30s while open.</div>';
+          +'<div style="font-size:11px;color:#51698a;">Auto-refreshes every 30s while open. Stats server: '
+          +(STATS_BASE?osEscape(STATS_BASE):'this site')+'</div>';
         if(osTimer) clearInterval(osTimer);
         osTimer=setInterval(()=>osRender(key),30000);
       })
-      .catch(()=>{ $('os-err').style.display='block'; });
+      .catch(err=>{
+        if($('os-body').style.display==='block'){ // auto-refresh hiccup while unlocked — keep the data on screen
+          $('os-refreshed').textContent=(err&&err.message==='unreachable')?'stats server unreachable':'refresh failed'; return;
+        }
+        const el=$('os-err'); el.style.display='block';
+        if(err&&err.message==='unreachable'){
+          el.innerHTML='Stats server not reachable from this site — GitHub Pages (or any static host) can serve the game,<br>but the stats live on <b>snowball-server.js</b>, which needs a real Node host.<br><br>'
+            +'Fix: open this page <b style="color:#8ecbff">once</b> with <b style="color:#8ecbff">?stats=URL</b> added to the address,<br>'
+            +'where URL is where the game server runs (e.g. <b style="color:#8ecbff">https://your-app.up.railway.app</b>).<br>'
+            +'It is remembered for your next visits. The owner link is then: URL<b style="color:#8ecbff">/stats?key=1234567890abcde</b>';
+        } else { el.textContent='Wrong key.'; }
+        $('os-body').style.display='none'; $('os-keywrap').style.display='block';
+      });
   }
   function openOS(){
     if(os.style.display==='flex') return;
