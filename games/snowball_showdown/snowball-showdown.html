@@ -2622,7 +2622,8 @@ function trackTick(){
 }
 addEventListener('pagehide',()=>{ try{ trackSessionEnd(); }catch(e){} });
 document.addEventListener('visibilitychange',()=>{ // tab hidden → push current duration so short plays aren't lost
-  try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)}); }catch(e){}
+  try{ if(document.visibilityState==='hidden'&&trackSid) trackPost({t:'hb',sid:trackSid,dur:Math.round(trackAcc)});
+    if(document.visibilityState==='hidden'&&gtmPlayStartMs>0) stopPlayTracking('session_end', { score: gameMode === 'mp' ? state.kills : state.score }); }catch(e){}
 });
 
 // ---- Hidden owner-stats access: type "stats" on the home screen, or tap the home tip 5× ----
@@ -2703,6 +2704,35 @@ document.addEventListener('visibilitychange',()=>{ // tab hidden → push curren
 // ==================================================================
 //  GAME FLOW
 // ==================================================================
+// ---- GTM / GA4 Playtime Helpers ----
+let gtmPlayStartMs = 0;
+let gtmPlayMode = '';
+
+function pushGameEvent(eventName, params = {}) {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    event: eventName,
+    ...params
+  });
+}
+
+function startPlayTracking(modeLabel) {
+  gtmPlayStartMs = Date.now();
+  gtmPlayMode = modeLabel;
+  pushGameEvent('game_start', { game_mode: modeLabel });
+}
+
+function stopPlayTracking(eventName, extraParams = {}) {
+  if (!gtmPlayStartMs) return;
+  const durationSeconds = Math.max(1, Math.round((Date.now() - gtmPlayStartMs) / 1000));
+  pushGameEvent(eventName, {
+    game_mode: gtmPlayMode,
+    duration_seconds: durationSeconds,
+    ...extraParams
+  });
+  gtmPlayStartMs = 0;
+}
+
 function startSinglePlayer(diff){
   gameMode='sp'; difficulty=diff;
   const d=DIFF[diff];
@@ -2723,6 +2753,7 @@ function startSinglePlayer(diff){
   resetAbilityCooldowns();
   showScreen(null);$('hud').style.display='block';updateHUD();
   trackSessionStart('sp-'+diff); // analytics (silent)
+  startPlayTracking('sp-' + diff);
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function clearWorld(){
@@ -3295,6 +3326,7 @@ function startMpGame(){
   giveSpawnShield(); // everyone is briefly invincible at spawn
   state.started=true;
   trackSessionStart('mp-'+mpConfig.mode); // analytics (silent)
+  startPlayTracking('mp-' + mpConfig.mode);
   if(!mobileMode) renderer.domElement.requestPointerLock();
 }
 function onMpDeath(){
@@ -3329,6 +3361,7 @@ function onMpRespawn(asInfected){
   updateHUD();
 }
 function showWinScreen(m){
+  stopPlayTracking('game_win', { kills: state.kills, deaths: state.deaths });
   mpState='ended';
   $('survival-timer').style.display='none';
   $('infected-banner').style.display='none';
@@ -3385,6 +3418,7 @@ function impSurvivedHTML(newBest){
   return h;
 }
 function spGameOver(){
+  stopPlayTracking('game_over', { score: state.score, hits: state.hits });
   state.gameOver=true; document.exitPointerLock();
   state.paused=false; $('pause-screen').style.display='none';
   $('survival-timer').style.display='none';
@@ -3589,6 +3623,7 @@ function togglePause(){
   }
 }
 function goHome(){
+  stopPlayTracking('session_end', { score: gameMode === 'mp' ? state.kills : state.score });
   trackSessionEnd(); // analytics (silent)
   // reset everything
   state.gameOver=false;state.started=false;mpState='lobby';mpInfected=false;mpPendingAction=null;
