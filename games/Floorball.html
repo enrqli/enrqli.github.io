@@ -240,6 +240,7 @@ body{background:#0a0a14;overflow:hidden;font-family:'Segoe UI',system-ui,sans-se
 
       <div class="shop-section-title">Gameplay</div>
       <label class="settings-check"><input type="checkbox" id="pause-replay-check"> Pause after replay (Continue / Watch Again / Skip)</label>
+      <label class="settings-check"><input type="checkbox" id="skip-all-replays-check"> Skip all replays automatically</label>
       <div id="settings-msg"></div>
     </div>
   </div>
@@ -268,6 +269,7 @@ const controlsHintEl=$('controls-hint');
 const skipReplayBtn=$('skip-replay-btn'), replayOverlay=$('replay-overlay');
 const replayContinueBtn=$('replay-continue-btn'), replayAgainBtn=$('replay-again-btn'), replaySkipBtn2=$('replay-skip-btn2');
 const pauseReplayCheck=$('pause-replay-check');
+const skipAllReplaysCheck=$('skip-all-replays-check');
 const bindBtns=document.querySelectorAll('.bind-btn');
 const nowSec = () => performance.now() / 1000;
 const raycaster = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), aimPoint = new THREE.Vector3(), mouseNdc = new THREE.Vector2();
@@ -303,7 +305,7 @@ scene.add(fillLight);
 // ── Rink & Dynamic Geometry ──
 const MODE_CONFIG = {
   '5v5': { length: 88, width: 40, perTeam: 5 },
-  '3v3': { length: 60, width: 30, perTeam: 3 },
+  '3v3': { length: 48, width: 24, perTeam: 3 },
 };
 const COURT_THEMES = {
   classic: { name: 'Classic Blue', floor: '#43a7e8', line: '#ffffff', crease: '#1f4f9c', board: '#e8eef5', rail: '#ffd700', cost: 0 },
@@ -390,14 +392,11 @@ function buildPerimeterBoards(s, theme) {
     rink.add(seg);
   };
 
-  // Top & bottom long boards
   addBoardSegment(straightX, BOARD_HEIGHT, BOARD_THICK, 0, -RINK_HW - BOARD_THICK / 2);
   addBoardSegment(straightX, BOARD_HEIGHT, BOARD_THICK, 0, RINK_HW + BOARD_THICK / 2);
-  // Left & right end boards
   addBoardSegment(BOARD_THICK, BOARD_HEIGHT, straightZ, -RINK_HALF - BOARD_THICK / 2, 0);
   addBoardSegment(BOARD_THICK, BOARD_HEIGHT, straightZ, RINK_HALF + BOARD_THICK / 2, 0);
 
-  // Curved corner boards built from arc segments
   const cornerConfigs = [
     { cx: -RINK_HALF + cornerR, cz: -RINK_HW + cornerR, startA: Math.PI, endA: Math.PI * 1.5 },
     { cx: RINK_HALF - cornerR,  cz: -RINK_HW + cornerR, startA: Math.PI * 1.5, endA: Math.PI * 2 },
@@ -418,7 +417,6 @@ function buildPerimeterBoards(s, theme) {
     }
   }
 
-  // Support posts along the boards
   const postXs = [-straightX / 2, -straightX / 4, 0, straightX / 4, straightX / 2];
   for (const px of postXs) {
     for (const sz of [-1, 1]) {
@@ -545,7 +543,7 @@ const state = {
     shoot: 'mouse0', pass: 'mouse2', steal: 'space',
     forehand: 'q', backhand: 'e', chip: 'f', switchPlayer: 'c', camera: 'i'
   },
-  settings: { pauseAfterReplay: false },
+  settings: { pauseAfterReplay: false, skipAllReplays: false },
   ballPossessor: null, periodTime: 0, periodDuration: 120, gameOver: false, maxPeriods: 2, handedness: 'right', faceoffResolved: false, possessionStart: 0,
   teamName: 'Blue', redName: 'Red', difficulty: 'normal', blueColor: '#4a90d9', redColor: '#d94a4a', gameMode: '5v5',
   stats: { possessionBlue: 0, possessionRed: 0, passesBlue: 0, passesRed: 0, shotsBlue: 0, shotsRed: 0, savesBlue: 0, savesRed: 0 },
@@ -643,6 +641,7 @@ function updateSettingsUI() {
     btn.classList.toggle('listening', bindingAction === act);
   });
   if (pauseReplayCheck) pauseReplayCheck.checked = !!state.settings.pauseAfterReplay;
+  if (skipAllReplaysCheck) skipAllReplaysCheck.checked = !!state.settings.skipAllReplays;
 }
 
 // ── Classes ──
@@ -909,7 +908,6 @@ class Goalkeeper {
       const isDefendingGoal = (so.turn === 'blue' && this.team === 'red') || (so.turn === 'red' && this.team === 'blue');
       if (isDefendingGoal && shooter) {
         const tx = side * (GOAL_X_OFFSET - 0.5);
-        // Track shooter's lateral movement and feints slightly delayed so fakes can beat the goalie
         const lookZ = !ball.free && shooter.hasBall ? shooter.pos.z * 0.78 + Math.sin(nowSec() * 4.5) * 0.22 : ball.position.z;
         const tz = Math.max(-GOAL_WIDTH / 2 - 0.5, Math.min(GOAL_WIDTH / 2 + 0.5, lookZ));
         this.pos.x += (tx - this.pos.x) * Math.min(dt * 6, 1);
@@ -982,7 +980,8 @@ class Goalkeeper {
       const target = best || mates[Math.floor(Math.random() * mates.length)];
       const dv = new THREE.Vector3().subVectors(target.pos, this.pos).setY(0);
       const dd = dv.length();
-      releaseBall(dv.normalize().multiplyScalar(Math.min(46, Math.max(18, dd * 2.81 + 4))));
+      const speed = dd > 0.01 ? dd * 4.6 : 0;
+      releaseBall(dd > 0.01 ? dv.normalize().multiplyScalar(speed) : new THREE.Vector3());
       this.throwCd = 1.0;
     }
   }
@@ -1224,22 +1223,13 @@ function findPassTarget(player, preferPoint) {
 }
 function passTo(player, target) {
   if (!player.hasBall || !target) return;
-  let lead = target.pos.clone();
-  let dist = player.pos.distanceTo(lead);
-  let tLead = Math.min(0.9, 0.2 + dist * 0.015);
-  for (let i = 0; i < 3; i++) {
-    lead = target.pos.clone().addScaledVector(target.vel, tLead);
-    lead.y = 0;
-    dist = player.pos.distanceTo(lead);
-    tLead = Math.min(0.9, 0.2 + dist * 0.015);
-  }
-  const dir = lead.clone().sub(player.pos); dir.y = 0;
-  dist = dir.length();
+  const dir = new THREE.Vector3(target.pos.x - player.pos.x, 0, target.pos.z - player.pos.z);
+  const dist = dir.length();
   if (dist < 0.01) return;
   dir.normalize();
   player.facing = player.targetFacing = Math.atan2(dir.z, dir.x);
   if (player.team === 'blue') state.stats.passesBlue++; else state.stats.passesRed++;
-  const speed = Math.min(170, Math.max(40, dist * 2.9 + 10 + (player.isHuman ? state.skillLevels[4] * 4 : 0)));
+  const speed = dist * 4.6;
   releaseBall(dir.multiplyScalar(speed));
   beep(500, 0.08);
 }
@@ -1430,6 +1420,22 @@ function startShootout() {
   state.shootout = { active: true, blueShots: 0, redShots: 0, blueGoals: 0, redGoals: 0, turn: 'blue', timer: 0, shotTaken: false, shooter: null, feintDir: 1, feintTimer: 0 };
   setupPenaltyShot();
 }
+function advancePenaltyTurn() {
+  const so = state.shootout;
+  setPossessor(null);
+  ball.velocity.set(0, 0, 0);
+  input.charging = false;
+  powerContainer.classList.remove('active');
+  powerFill.style.width = '0%';
+  if (so.blueShots >= 5 && so.redShots >= 5 && so.blueGoals !== so.redGoals) {
+    endGameFinal();
+  } else if (so.blueShots >= 6 && so.redShots >= 6 && so.blueGoals === so.redGoals) {
+    endGameFinal();
+  } else {
+    so.turn = so.turn === 'blue' ? 'red' : 'blue';
+    setupPenaltyShot();
+  }
+}
 function setupPenaltyShot() {
   const so = state.shootout;
   state.phase = 'shootout';
@@ -1454,7 +1460,7 @@ function setupPenaltyShot() {
     forceSetHuman(taker, true);
     setPossessor(taker);
     ball.position.copy(taker.attachPoint());
-    showMsg(`PENALTY ${so.blueShots + 1}/5 · MOVE & TRICK GOALIE`, 1.8);
+    showMsg(`PENALTY ${so.blueShots + 1}/5 · NO STEPPING BACK`, 1.8);
   } else {
     const taker = faceoffOpp;
     so.shooter = taker;
@@ -1515,7 +1521,7 @@ function recordFrame(t) {
   if (replay.frames.length > replay.maxFrames) replay.frames.shift();
 }
 function startReplay() {
-  if (replay.frames.length < 2) {
+  if (state.settings.skipAllReplays || replay.frames.length < 2) {
     state.phase = 'goal_scored';
     state.goalTimer = 1.2;
     skipReplayBtn.style.display = 'none';
@@ -1628,8 +1634,9 @@ function chip(player, speed) {
 function pass(player, speed) {
   if (!player.hasBall) return;
   if (player.team === 'blue') state.stats.passesBlue++; else state.stats.passesRed++;
-  const defaultSpeed = player.isHuman ? (50 + state.skillLevels[4] * 6) : 54;
-  releaseBall(player.shotDir().multiplyScalar(speed || defaultSpeed));
+  const dir = player.shotDir();
+  const s = speed || 78;
+  releaseBall(dir.multiplyScalar(s));
   beep(500, 0.08);
 }
 
@@ -1755,7 +1762,6 @@ function updatePenaltyBot(bot, dt) {
       bot.vel.x += to.x * sp * dt * 5;
       bot.vel.z += to.z * sp * dt * 5;
     }
-    // Aim toward the side opposite the goalie's current position to trick the goalie
     const goalie = dir > 0 ? goalieRed : goalieBlue;
     const trickZ = goalie ? Math.max(-GOAL_WIDTH * 0.42, Math.min(GOAL_WIDTH * 0.42, -goalie.pos.z * 0.85 + so.feintDir * 0.6)) : (Math.random() - 0.5) * 1.8;
     bot.targetFacing = Math.atan2(trickZ - bot.pos.z, goalX - bot.pos.x);
@@ -1812,7 +1818,7 @@ function updateBot(bot, dt) {
     let passed = false;
     const passSpeedFor = (target) => {
       const d = bot.pos.distanceTo(target.pos);
-      return Math.min(100, Math.max(34, d * 2.9 + 10));
+      return d * 4.6;
     };
     const findBestPass = (minOpen) => {
       let best = null, bestScore = -Infinity;
@@ -2169,6 +2175,12 @@ bindBtns.forEach(btn => {
 pauseReplayCheck.addEventListener('change', () => {
   state.settings.pauseAfterReplay = pauseReplayCheck.checked;
 });
+skipAllReplaysCheck.addEventListener('change', () => {
+  state.settings.skipAllReplays = skipAllReplaysCheck.checked;
+  if (state.settings.skipAllReplays && (state.phase === 'replay' || state.phase === 'replay_paused')) {
+    finishReplay();
+  }
+});
 
 // Replay buttons
 skipReplayBtn.addEventListener('click', e => { e.stopPropagation(); skipReplay(); });
@@ -2333,7 +2345,7 @@ function updateAimLine() {
     vy = p * 7.6;
     aimMat.color.setHSL(0.33 * (1 - p), 1, 0.6);
   } else {
-    speed = 50 + state.skillLevels[4] * 6;
+    speed = 78;
     aimMat.color.set(0x7fffa0);
   }
   aimMarker.material.color.copy(aimMat.color);
@@ -2411,15 +2423,16 @@ function updateCamera(dt, replayMode = false) {
     return;
   }
 
- // Watch the other team ONLY during their penalty shot
-  const oppTurn = state.phase === 'shootout' && state.shootout.turn === 'red';
-
-  if (oppTurn) {
+  // Watch the other team ONLY during their penalty shot
+  if (state.phase === 'shootout' && state.shootout.turn === 'red') {
     const focusPlayer = state.shootout.shooter || faceoffOpp;
     const fx = focusPlayer.pos.x;
     const fz = focusPlayer.pos.z;
-    camera.position.lerp(new THREE.Vector3(fx + 7.5 * s, 5.2 * Math.max(0.85, s), fz + 2.5 * s), Math.min(dt * 5, 1));
-    camera.lookAt(-GOAL_X_OFFSET * 0.45, 0.9, fz * 0.5);
+    const camPos = new THREE.Vector3(fx + 7.5 * s, 6.2 * Math.max(0.95, s), fz + 3.0 * s);
+    camera.position.lerp(camPos, Math.min(dt * 5, 1));
+    const lookX = Math.max(-GOAL_X_OFFSET * 0.65, Math.min(GOAL_X_OFFSET * 0.65, fx - 6.0 * s));
+    const lookZ = Math.max(-RINK_HW * 0.45, Math.min(RINK_HW * 0.45, fz * 0.5));
+    camera.lookAt(lookX, 1.3, lookZ);
     return;
   }
 
@@ -2634,19 +2647,32 @@ function animate(now) {
         const mag = Math.hypot(human.vel.x, human.vel.z);
         if (mag > currentSpeed) { human.vel.x *= currentSpeed / mag; human.vel.z *= currentSpeed / mag; }
 
-        const shootHeld = actionPressed('shoot');
-        if (shootHeld && human.hasBall && !input.charging) {
-          input.charging = true; input.chargeStart = nowSec();
-          powerContainer.classList.add('active');
-        }
-        if (!shootHeld && input.charging) {
-          if (human.hasBall) {
-            shoot(human, Math.min(1, (nowSec() - input.chargeStart) / 1.2));
-            so.shotTaken = true; so.timer = 0; so.blueShots++;
+        if (mag > 0.6 && human.vel.x < -0.5) {
+          so.blueShots++;
+          showMsg('STEPPED BACK · TURN OVER', 1.3);
+          advancePenaltyTurn();
+        } else {
+          const shootHeld = actionPressed('shoot');
+          if (shootHeld && human.hasBall && !input.charging) {
+            input.charging = true; input.chargeStart = nowSec();
+            powerContainer.classList.add('active');
           }
-          input.charging = false; powerContainer.classList.remove('active'); powerFill.style.width = '0%';
+          if (!shootHeld && input.charging) {
+            if (human.hasBall) {
+              shoot(human, Math.min(1, (nowSec() - input.chargeStart) / 1.2));
+              so.shotTaken = true; so.timer = 0; so.blueShots++;
+            }
+            input.charging = false; powerContainer.classList.remove('active'); powerFill.style.width = '0%';
+          }
+          if (input.charging && human.hasBall) powerFill.style.width = `${Math.min(1, (nowSec() - input.chargeStart) / 1.2) * 100}%`;
         }
-        if (input.charging && human.hasBall) powerFill.style.width = `${Math.min(1, (nowSec() - input.chargeStart) / 1.2) * 100}%`;
+      } else if (so.shooter) {
+        const mag = Math.hypot(so.shooter.vel.x, so.shooter.vel.z);
+        if (mag > 0.6 && so.shooter.vel.x > 0.5) {
+          so.redShots++;
+          showMsg(`${state.redName} STEPPED BACK · TURN OVER`, 1.3);
+          advancePenaltyTurn();
+        }
       }
     } else {
       const g = checkGoal();
@@ -2658,14 +2684,7 @@ function animate(now) {
       }
       const ballStopped = ball.free && Math.hypot(ball.velocity.x, ball.velocity.z) < 0.35 && so.timer > 0.7;
       if (so.timer >= 2.2 || ballStopped) {
-        if (so.blueShots >= 5 && so.redShots >= 5 && so.blueGoals !== so.redGoals) {
-          endGameFinal();
-        } else if (so.blueShots >= 6 && so.redShots >= 6 && so.blueGoals === so.redGoals) {
-          endGameFinal();
-        } else {
-          so.turn = so.turn === 'blue' ? 'red' : 'blue';
-          setupPenaltyShot();
-        }
+        advancePenaltyTurn();
       }
     }
   }
