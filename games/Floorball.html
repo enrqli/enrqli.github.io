@@ -306,10 +306,10 @@ const MODE_CONFIG = {
   '3v3': { length: 60, width: 30, perTeam: 3 },
 };
 const COURT_THEMES = {
-  classic: { name: 'Classic Blue', floor: '#43a7e8', line: '#ffffff', crease: '#1f4f9c', cost: 0 },
-  ice:     { name: 'Ice White',   floor: '#dfeaf7', line: '#1f4f9c', crease: '#3a6fc4', cost: 100 },
-  neon:    { name: 'Neon Night',  floor: '#121228', line: '#00ffcc', crease: '#2a1a4a', cost: 150 },
-  retro:   { name: 'Retro Green', floor: '#2e7d4f', line: '#f5e6b8', crease: '#1a5c36', cost: 120 },
+  classic: { name: 'Classic Blue', floor: '#43a7e8', line: '#ffffff', crease: '#1f4f9c', board: '#e8eef5', rail: '#ffd700', cost: 0 },
+  ice:     { name: 'Ice White',   floor: '#dfeaf7', line: '#1f4f9c', crease: '#3a6fc4', board: '#ffffff', rail: '#2b6cb0', cost: 100 },
+  neon:    { name: 'Neon Night',  floor: '#121228', line: '#00ffcc', crease: '#2a1a4a', board: '#1e2242', rail: '#00ffcc', cost: 150 },
+  retro:   { name: 'Retro Green', floor: '#2e7d4f', line: '#f5e6b8', crease: '#1a5c36', board: '#dce6d5', rail: '#e0a938', cost: 120 },
 };
 const STARTERS = [
   { id: 'rookie', name: 'Rookie Starter', cost: 150, apply: () => { state.skillLevels[0] = Math.max(state.skillLevels[0], 1); state.skillLevels[1] = Math.max(state.skillLevels[1], 1); } },
@@ -318,6 +318,7 @@ const STARTERS = [
 
 let RINK_LENGTH = 88, RINK_WIDTH = 40;
 let RINK_HALF = 44, RINK_HW = 20;
+let BOARD_HEIGHT = 1.15, BOARD_THICK = 0.28;
 let GOAL_WIDTH = 3.0, GOAL_HEIGHT = 2.1, GOAL_DEPTH = 1.8;
 let GOAL_X_OFFSET = 38.7;
 let BIG_CREASE_INNER = 33.0, BIG_CREASE_OUTER = 41.0, BIG_CREASE_HALF_W = 5.5, BIG_CREASE_DEPTH = 8.0;
@@ -359,6 +360,74 @@ function addRectOutline(cx, cz, w, d, color, thick = 0.1, y = 0.035) {
   addFlatPlane(w, thick, cx, cz + d / 2, mat, y);
   addFlatPlane(thick, d, cx - w / 2, cz, mat, y);
   addFlatPlane(thick, d, cx + w / 2, cz, mat, y);
+}
+function buildPerimeterBoards(s, theme) {
+  BOARD_HEIGHT = 1.15 * Math.max(0.85, s);
+  BOARD_THICK = 0.28 * Math.max(0.85, s);
+  const boardMat = new THREE.MeshStandardMaterial({ color: theme.board, roughness: 0.4, metalness: 0.15 });
+  const railMat = new THREE.MeshStandardMaterial({ color: theme.rail, roughness: 0.3, metalness: 0.4 });
+  const postMat = new THREE.MeshStandardMaterial({ color: '#222836', roughness: 0.5, metalness: 0.6 });
+
+  const cornerR = 4.0 * s;
+  const straightX = RINK_LENGTH - cornerR * 2;
+  const straightZ = RINK_WIDTH - cornerR * 2;
+
+  const addBoardSegment = (w, h, d, x, z, rotY = 0) => {
+    const seg = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boardMat);
+    wall.position.y = h / 2;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    seg.add(wall);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.07 * s, d + 0.06), railMat);
+    rail.position.y = h + 0.035 * s;
+    rail.castShadow = true;
+    seg.add(rail);
+
+    seg.position.set(x, 0, z);
+    seg.rotation.y = rotY;
+    rink.add(seg);
+  };
+
+  // Top & bottom long boards
+  addBoardSegment(straightX, BOARD_HEIGHT, BOARD_THICK, 0, -RINK_HW - BOARD_THICK / 2);
+  addBoardSegment(straightX, BOARD_HEIGHT, BOARD_THICK, 0, RINK_HW + BOARD_THICK / 2);
+  // Left & right end boards
+  addBoardSegment(BOARD_THICK, BOARD_HEIGHT, straightZ, -RINK_HALF - BOARD_THICK / 2, 0);
+  addBoardSegment(BOARD_THICK, BOARD_HEIGHT, straightZ, RINK_HALF + BOARD_THICK / 2, 0);
+
+  // Curved corner boards built from arc segments
+  const cornerConfigs = [
+    { cx: -RINK_HALF + cornerR, cz: -RINK_HW + cornerR, startA: Math.PI, endA: Math.PI * 1.5 },
+    { cx: RINK_HALF - cornerR,  cz: -RINK_HW + cornerR, startA: Math.PI * 1.5, endA: Math.PI * 2 },
+    { cx: RINK_HALF - cornerR,  cz: RINK_HW - cornerR,  startA: 0, endA: Math.PI * 0.5 },
+    { cx: -RINK_HALF + cornerR, cz: RINK_HW - cornerR,  startA: Math.PI * 0.5, endA: Math.PI },
+  ];
+  const arcSteps = 8;
+  for (const cc of cornerConfigs) {
+    for (let i = 0; i < arcSteps; i++) {
+      const a0 = cc.startA + (cc.endA - cc.startA) * (i / arcSteps);
+      const a1 = cc.startA + (cc.endA - cc.startA) * ((i + 1) / arcSteps);
+      const amid = (a0 + a1) * 0.5;
+      const rMid = cornerR + BOARD_THICK / 2;
+      const x = cc.cx + Math.cos(amid) * rMid;
+      const z = cc.cz + Math.sin(amid) * rMid;
+      const segLen = cornerR * Math.abs(a1 - a0) * 1.06;
+      addBoardSegment(segLen, BOARD_HEIGHT, BOARD_THICK, x, z, -amid + Math.PI / 2);
+    }
+  }
+
+  // Support posts along the boards
+  const postXs = [-straightX / 2, -straightX / 4, 0, straightX / 4, straightX / 2];
+  for (const px of postXs) {
+    for (const sz of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18 * s, BOARD_HEIGHT + 0.08 * s, BOARD_THICK + 0.08), postMat);
+      post.position.set(px, (BOARD_HEIGHT + 0.08 * s) / 2, sz * (RINK_HW + BOARD_THICK / 2));
+      post.castShadow = true;
+      rink.add(post);
+    }
+  }
 }
 function createGoal(x) {
   const g = new THREE.Group(), d = x > 0 ? 1 : -1;
@@ -419,6 +488,7 @@ function buildRink(s) {
     const smallCx = side * SMALL_BOX_CENTER_X;
     addRectOutline(smallCx, 0, SMALL_BOX_DEPTH, SMALL_BOX_HALF_W * 2, theme.line, 0.09 * s, 0.05);
   }
+  buildPerimeterBoards(s, theme);
   rink.add(createGoal(-GOAL_X_OFFSET));
   rink.add(createGoal(GOAL_X_OFFSET));
 }
@@ -472,13 +542,15 @@ const state = {
   ownedCourts: ['classic'], currentCourt: 'classic', ownedStarters: [],
   keybinds: {
     up: 'w', down: 's', left: 'a', right: 'd', sprint: 'shift',
-    shoot: 'mouse0', pass: 'mouse1', steal: 'space',
+    shoot: 'mouse0', pass: 'mouse2', steal: 'space',
     forehand: 'q', backhand: 'e', chip: 'f', switchPlayer: 'c', camera: 'i'
   },
   settings: { pauseAfterReplay: false },
   ballPossessor: null, periodTime: 0, periodDuration: 120, gameOver: false, maxPeriods: 2, handedness: 'right', faceoffResolved: false, possessionStart: 0,
   teamName: 'Blue', redName: 'Red', difficulty: 'normal', blueColor: '#4a90d9', redColor: '#d94a4a', gameMode: '5v5',
   stats: { possessionBlue: 0, possessionRed: 0, passesBlue: 0, passesRed: 0, shotsBlue: 0, shotsRed: 0, savesBlue: 0, savesRed: 0 },
+  freeHit: { active: false, team: null, taker: null, pos: new THREE.Vector3(), timer: 0 },
+  shootout: { active: false, blueShots: 0, redShots: 0, blueGoals: 0, redGoals: 0, turn: 'blue', timer: 0, shotTaken: false, shooter: null, feintDir: 1, feintTimer: 0 },
 };
 const input = { keys: {}, mouseButtons: { mouse0: false, mouse1: false, mouse2: false }, charging: false, chargeStart: 0, aimYaw: 0, lockFailed: false, mx: innerWidth / 2, my: innerHeight / 2, camIndex: 0, camToggle: false, passAiming: false, passTarget: null };
 const camPresets = [{ dist: 7, height: 4.5 }];
@@ -541,8 +613,8 @@ function normKey(e) {
 function bindLabel(b) {
   if (!b) return '—';
   if (b === 'mouse0') return 'LMB';
-  if (b === 'mouse1') return 'RMB';
-  if (b === 'mouse2') return 'MMB';
+  if (b === 'mouse1') return 'MMB';
+  if (b === 'mouse2') return 'RMB';
   if (b === 'space') return 'Space';
   if (b === 'shift') return 'Shift';
   if (b === 'arrowup') return '↑';
@@ -615,7 +687,6 @@ class Player {
     torso.position.y = 1.12; torso.castShadow = true; this.group.add(torso);
     this.bodyMesh = torso;
 
-    // Shoulders across the body (along Z), not front-to-back
     const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.36, 6, 12), bodyMat);
     shoulders.rotation.x = Math.PI / 2;
     shoulders.position.y = 1.40; shoulders.castShadow = true; this.group.add(shoulders);
@@ -708,11 +779,19 @@ class Player {
 
     for (const side of [-1, 1]) {
       const cx = side * SMALL_BOX_CENTER_X;
-      const near = side > 0 ? cx - SMALL_BOX_DEPTH / 2 - PLAYER_RADIUS : cx + SMALL_BOX_DEPTH / 2 + PLAYER_RADIUS;
+      const x0 = cx - SMALL_BOX_DEPTH / 2 - PLAYER_RADIUS;
+      const x1 = cx + SMALL_BOX_DEPTH / 2 + PLAYER_RADIUS;
       const zHalf = SMALL_BOX_HALF_W + PLAYER_RADIUS;
-      if (Math.abs(this.pos.z) < zHalf) {
-        if (side > 0 && this.pos.x > near) this.pos.x = near;
-        if (side < 0 && this.pos.x < near) this.pos.x = near;
+      if (Math.abs(this.pos.z) < zHalf && this.pos.x > x0 && this.pos.x < x1) {
+        const dLeft = this.pos.x - x0;
+        const dRight = x1 - this.pos.x;
+        const dTop = zHalf - this.pos.z;
+        const dBot = this.pos.z + zHalf;
+        const m = Math.min(dLeft, dRight, dTop, dBot);
+        if (m === dLeft) this.pos.x = x0;
+        else if (m === dRight) this.pos.x = x1;
+        else if (m === dTop) this.pos.z = zHalf;
+        else this.pos.z = -zHalf;
       }
     }
     pushOutOfGoals(this.pos, 1.25);
@@ -764,7 +843,6 @@ class Player {
   attachPoint() {
     const f = new THREE.Vector3(Math.cos(this.facing), 0, Math.sin(this.facing));
     const r = new THREE.Vector3(-Math.sin(this.facing), 0, Math.cos(this.facing));
-    // Ball sits clearly in front of the stick blade
     return this.pos.clone().addScaledVector(f, 1.22).addScaledVector(r, this.dribbleOff * 0.65).setY(BALL_RADIUS);
   }
   shotDir() { return new THREE.Vector3(Math.cos(this.facing), 0, Math.sin(this.facing)).normalize(); }
@@ -824,6 +902,24 @@ class Goalkeeper {
     const xMin = side > 0 ? BIG_CREASE_INNER : -BIG_CREASE_OUTER;
     const xMax = side > 0 ? BIG_CREASE_OUTER : -BIG_CREASE_INNER;
     const hw = BIG_CREASE_HALF_W;
+
+    if (state.phase === 'shootout') {
+      const so = state.shootout;
+      const shooter = so.shooter;
+      const isDefendingGoal = (so.turn === 'blue' && this.team === 'red') || (so.turn === 'red' && this.team === 'blue');
+      if (isDefendingGoal && shooter) {
+        const tx = side * (GOAL_X_OFFSET - 0.5);
+        // Track shooter's lateral movement and feints slightly delayed so fakes can beat the goalie
+        const lookZ = !ball.free && shooter.hasBall ? shooter.pos.z * 0.78 + Math.sin(nowSec() * 4.5) * 0.22 : ball.position.z;
+        const tz = Math.max(-GOAL_WIDTH / 2 - 0.5, Math.min(GOAL_WIDTH / 2 + 0.5, lookZ));
+        this.pos.x += (tx - this.pos.x) * Math.min(dt * 6, 1);
+        this.pos.z += (tz - this.pos.z) * Math.min(dt * 5.2, 1);
+        this.pos.x = Math.max(xMin + 0.5, Math.min(xMax - 0.5, this.pos.x));
+        this.pos.z = Math.max(-hw + 0.6, Math.min(hw - 0.6, this.pos.z));
+        this.group.position.copy(this.pos);
+        return;
+      }
+    }
 
     if (!this.hasBall) {
       let targetAbsX = Math.max(GOAL_X_OFFSET - 1.0, Math.abs(ball.position.x) + 0.5);
@@ -915,7 +1011,7 @@ function releaseBall(vel) {
   if (ball.possessor) { ball.lastTeam = ball.possessor.team; ball.possessor.hasBall = false; ball.possessor.lastRelease = nowSec(); ball.possessor = null; }
   ball.free = true;
   ball.velocity.copy(vel || new THREE.Vector3());
-  ball.position.y = BALL_RADIUS;
+  ball.position.y = Math.max(BALL_RADIUS, ball.position.y);
   state.ballPossessor = null;
   input.passAiming = false;
   input.passTarget = null;
@@ -1128,7 +1224,6 @@ function findPassTarget(player, preferPoint) {
 }
 function passTo(player, target) {
   if (!player.hasBall || !target) return;
-  // Lead the target based on their current velocity and pass speed
   let lead = target.pos.clone();
   let dist = player.pos.distanceTo(lead);
   let tLead = Math.min(0.9, 0.2 + dist * 0.015);
@@ -1144,7 +1239,6 @@ function passTo(player, target) {
   dir.normalize();
   player.facing = player.targetFacing = Math.atan2(dir.z, dir.x);
   if (player.team === 'blue') state.stats.passesBlue++; else state.stats.passesRed++;
-  // Strong enough to reach the target despite ground drag (drag constant 0.06)
   const speed = Math.min(170, Math.max(40, dist * 2.9 + 10 + (player.isHuman ? state.skillLevels[4] * 4 : 0)));
   releaseBall(dir.multiplyScalar(speed));
   beep(500, 0.08);
@@ -1205,6 +1299,8 @@ startMatchBtn.addEventListener('click', () => {
   state.scoreBlue = 0; state.scoreRed = 0;
   state.period = 1; state.periodTime = 0;
   state.gameOver = false;
+  state.freeHit = { active: false, team: null, taker: null, pos: new THREE.Vector3(), timer: 0 };
+  state.shootout = { active: false, blueShots: 0, redShots: 0, blueGoals: 0, redGoals: 0, turn: 'blue', timer: 0, shotTaken: false, shooter: null, feintDir: 1, feintTimer: 0 };
   state.stats = { possessionBlue: 0, possessionRed: 0, passesBlue: 0, passesRed: 0, shotsBlue: 0, shotsRed: 0, savesBlue: 0, savesRed: 0 };
 
   setupRink(mode);
@@ -1257,7 +1353,7 @@ function handleCollisions() {
         g.pos.x = Math.max(xMin + 0.5, Math.min(xMax - 0.5, g.pos.x));
         g.pos.z = Math.max(-BIG_CREASE_HALF_W + 0.6, Math.min(BIG_CREASE_HALF_W - 0.6, g.pos.z));
       }
-      if (a instanceof Player && b instanceof Player && a.team !== b.team && (a.hasBall || b.hasBall) && nowSec() - state.possessionStart > 1.0) {
+      if (a instanceof Player && b instanceof Player && a.team !== b.team && (a.hasBall || b.hasBall) && nowSec() - state.possessionStart > 1.0 && state.phase !== 'free_hit' && !state.freeHit.active) {
         const rd = new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
         releaseBall(rd.multiplyScalar(12 + Math.random() * 8));
       }
@@ -1271,6 +1367,7 @@ function resetFaceoff() {
   state.phase = 'faceoff'; state.faceoffStage = 'waiting';
   state.faceoffDelay = 1.5 + Math.random() * 3; state.faceoffTimer = 0;
   state.playerReacted = false; state.playerReactionTime = 0; state.botReactionTime = 0; state.faceoffResolved = false;
+  state.freeHit.active = false;
   whistle.classList.remove('go'); whistle.classList.add('active'); whistle.textContent = 'WAIT';
 
   forceSetHuman(initialHuman);
@@ -1303,6 +1400,94 @@ function resetFaceoff() {
   input.passTarget = null;
   powerContainer.classList.remove('active');
   powerFill.style.width = '0%';
+}
+function startFreeHit(team, outPos) {
+  const opps = team === 'blue' ? blueTeam : redTeam;
+  let taker = opps[0], best = Infinity;
+  for (const p of opps) {
+    const d = p.pos.distanceTo(outPos);
+    if (d < best) { best = d; taker = p; }
+  }
+  const hitPos = outPos.clone();
+  hitPos.x = Math.max(-RINK_HALF + 1.2, Math.min(RINK_HALF - 1.2, hitPos.x));
+  hitPos.z = Math.max(-RINK_HW + 1.2, Math.min(RINK_HW - 1.2, hitPos.z));
+  hitPos.y = 0;
+
+  state.phase = 'free_hit';
+  state.freeHit = { active: true, team, taker, pos: hitPos, timer: 0 };
+
+  placePlayer(taker, hitPos.x, hitPos.z);
+  taker.facing = taker.targetFacing = team === 'blue' ? 0 : Math.PI;
+  setPossessor(taker);
+  ball.position.copy(taker.attachPoint());
+  ball.velocity.set(0, 0, 0);
+
+  if (team === 'blue') forceSetHuman(taker, false);
+  showMsg(`FREE HIT (${team === 'blue' ? state.teamName : state.redName})`, 1.4);
+  whistleSnd();
+}
+function startShootout() {
+  state.shootout = { active: true, blueShots: 0, redShots: 0, blueGoals: 0, redGoals: 0, turn: 'blue', timer: 0, shotTaken: false, shooter: null, feintDir: 1, feintTimer: 0 };
+  setupPenaltyShot();
+}
+function setupPenaltyShot() {
+  const so = state.shootout;
+  state.phase = 'shootout';
+  so.shotTaken = false;
+  so.timer = 0;
+  so.feintDir = Math.random() < 0.5 ? 1 : -1;
+  so.feintTimer = 0.45 + Math.random() * 0.45;
+  setPossessor(null);
+  goalieBlue.hasBall = goalieRed.hasBall = false;
+  goalieBlue.pos.set(-(GOAL_X_OFFSET - 0.2), 0, 0);
+  goalieRed.pos.set(GOAL_X_OFFSET - 0.2, 0, 0);
+  goalieBlue.group.position.copy(goalieBlue.pos);
+  goalieRed.group.position.copy(goalieRed.pos);
+
+  for (const p of allPlayers) placePlayer(p, 0, -RINK_HW + 2);
+
+  if (so.turn === 'blue') {
+    const taker = initialHuman;
+    so.shooter = taker;
+    placePlayer(taker, -8, 0);
+    taker.facing = taker.targetFacing = 0;
+    forceSetHuman(taker, true);
+    setPossessor(taker);
+    ball.position.copy(taker.attachPoint());
+    showMsg(`PENALTY ${so.blueShots + 1}/5 · MOVE & TRICK GOALIE`, 1.8);
+  } else {
+    const taker = faceoffOpp;
+    so.shooter = taker;
+    placePlayer(taker, 8, 0);
+    taker.facing = taker.targetFacing = Math.PI;
+    setPossessor(taker);
+    ball.position.copy(taker.attachPoint());
+    showMsg(`PENALTY ${so.redShots + 1}/5 · ${state.redName}`, 1.8);
+  }
+}
+function endGameFinal() {
+  state.gameOver = true; state.phase = 'game_over'; state.shootout.active = false;
+  endWhistle();
+  if (document.exitPointerLock) document.exitPointerLock();
+  gameOverOverlay.style.display = 'flex';
+  const tieNote = (state.shootout.blueGoals !== state.shootout.redGoals) ? ` (SO ${state.shootout.blueGoals}-${state.shootout.redGoals})` : '';
+  const blueWon = state.scoreBlue > state.scoreRed || (state.scoreBlue === state.scoreRed && state.shootout.blueGoals > state.shootout.redGoals);
+  const redWon = state.scoreRed > state.scoreBlue || (state.scoreBlue === state.scoreRed && state.shootout.redGoals > state.shootout.blueGoals);
+  gameOverTitle.textContent = blueWon ? `${state.teamName} Wins!` : redWon ? `${state.redName} Wins!` : 'Draw!';
+  const totalPoss = state.stats.possessionBlue + state.stats.possessionRed || 1;
+  const bluePct = Math.round(state.stats.possessionBlue / totalPoss * 100);
+  const redPct = 100 - bluePct;
+  gameOverSub.textContent = `${state.teamName} ${state.scoreBlue} - ${state.scoreRed} ${state.redName}${tieNote}`;
+  gameOverStats.innerHTML = `
+    <div class="stat-val" style="color:var(--blue)">${bluePct}%</div><div class="stat-label">Possession</div><div class="stat-val" style="color:var(--red)">${redPct}%</div>
+    <div class="stat-val">${state.stats.passesBlue}</div><div class="stat-label">Passes</div><div class="stat-val">${state.stats.passesRed}</div>
+    <div class="stat-val">${state.stats.shotsBlue}</div><div class="stat-label">Shots</div><div class="stat-val">${state.stats.shotsRed}</div>
+    <div class="stat-val">${state.stats.savesBlue}</div><div class="stat-label">Saves</div><div class="stat-val">${state.stats.savesRed}</div>
+  `;
+  skillPanel.style.display = 'none';
+  input.charging = false; input.passAiming = false;
+  powerContainer.classList.remove('active');
+  setPossessor(null);
 }
 function handleFaceoffWin(winner) {
   if (state.faceoffResolved) return;
@@ -1374,7 +1559,6 @@ function applyReplayFrame(frame) {
     p.facing = p.targetFacing = f[2];
     p.dribbleOff = p.targetDribbleOff = f[3];
     p.crouchAmt = p.targetCrouch = f[4];
-    // Preserve movement speed so legs animate in replay
     p.vel.set(f[5] || 0, 0, f[6] || 0);
     p.update(0);
   });
@@ -1405,6 +1589,7 @@ function scoreGoal(team) {
 }
 
 function attemptSteal(stealer, target) {
+  if (state.phase === 'free_hit' || state.freeHit.active || state.phase === 'shootout') return false;
   if (!target || !target.hasBall) return false;
   if (target instanceof Goalkeeper) return false;
   if (!stealer.isHuman && nowSec() - state.possessionStart < 1.5) return false;
@@ -1468,10 +1653,10 @@ function handleStealOrFaceoff() {
 }
 function doAction(action) {
   if (!gameStarted || homescreen.style.display !== 'none') return;
-  if (state.phase !== 'playing' && state.phase !== 'faceoff') return;
+  if (state.phase !== 'playing' && state.phase !== 'faceoff' && state.phase !== 'shootout') return;
   if (action === 'forehand') { human.forehand(); trySweepSteal(); }
   else if (action === 'backhand') { human.backhand(); trySweepSteal(); }
-  else if (action === 'chip') { if (state.phase === 'playing' && !state.gameOver) chip(human); }
+  else if (action === 'chip') { if ((state.phase === 'playing' || state.phase === 'shootout') && !state.gameOver) chip(human); }
   else if (action === 'switchPlayer') { switchToNearestBluePlayer(); }
   else if (action === 'camera') { if (!input.camToggle) { input.camToggle = true; cycleCamera(); } }
   else if (action === 'steal') { handleStealOrFaceoff(); }
@@ -1545,8 +1730,59 @@ function findOpenSpace(bot, carrier, mates, opps, dir) {
   return best ? new THREE.Vector3(best.x, 0, best.z) : null;
 }
 
+function updatePenaltyBot(bot, dt) {
+  const so = state.shootout;
+  const dir = bot.team === 'blue' ? 1 : -1;
+  const goalX = dir * GOAL_X_OFFSET;
+  const distToGoal = Math.abs(goalX - bot.pos.x);
+
+  so.feintTimer -= dt;
+  if (so.feintTimer <= 0) {
+    so.feintDir *= -1;
+    so.feintTimer = 0.4 + Math.random() * 0.45;
+    if (so.feintDir > 0) { bot.targetDribbleOff = 1; bot.dribbleSide = 'forehand'; }
+    else { bot.targetDribbleOff = -1; bot.dribbleSide = 'backhand'; }
+  }
+
+  if (bot.hasBall && !so.shotTaken) {
+    const advanceX = goalX - dir * 10.5;
+    const weaveZ = Math.max(-GOAL_WIDTH * 1.4, Math.min(GOAL_WIDTH * 1.4, so.feintDir * 2.2));
+    const to = new THREE.Vector3(advanceX, 0, weaveZ).sub(bot.pos);
+    to.y = 0;
+    const sp = bot.speed * 1.15;
+    if (to.length() > 0.4) {
+      to.normalize();
+      bot.vel.x += to.x * sp * dt * 5;
+      bot.vel.z += to.z * sp * dt * 5;
+    }
+    // Aim toward the side opposite the goalie's current position to trick the goalie
+    const goalie = dir > 0 ? goalieRed : goalieBlue;
+    const trickZ = goalie ? Math.max(-GOAL_WIDTH * 0.42, Math.min(GOAL_WIDTH * 0.42, -goalie.pos.z * 0.85 + so.feintDir * 0.6)) : (Math.random() - 0.5) * 1.8;
+    bot.targetFacing = Math.atan2(trickZ - bot.pos.z, goalX - bot.pos.x);
+
+    if ((distToGoal < 14 && so.timer > 1.2) || so.timer > 3.2) {
+      bot.facing = bot.targetFacing;
+      shoot(bot, 0.72 + Math.random() * 0.25);
+      so.shotTaken = true;
+      so.timer = 0;
+      so.redShots++;
+    }
+  } else {
+    bot.vel.set(0, 0, 0);
+  }
+}
+
 function updateBot(bot, dt) {
-  if (state.phase !== 'playing' || state.gameOver) { bot.vel.set(0, 0, 0); return; }
+  if (state.gameOver) { bot.vel.set(0, 0, 0); return; }
+  if (state.phase === 'shootout') {
+    if (state.shootout.turn === 'red' && bot === state.shootout.shooter) {
+      updatePenaltyBot(bot, dt);
+    } else {
+      bot.vel.set(0, 0, 0);
+    }
+    return;
+  }
+  if (state.phase !== 'playing') { bot.vel.set(0, 0, 0); return; }
   const ds = diffSettings();
   const base = bot.speed * ds.botBase, dir = bot.team === 'blue' ? 1 : -1;
   let sprint = false;
@@ -1696,10 +1932,36 @@ function updateBall(dt) {
       } else ball.velocity.y = 0;
     }
     const mx = RINK_HALF - BALL_RADIUS, mz = RINK_HW - BALL_RADIUS;
-    if (ball.position.x < -mx) { ball.position.x = -mx; ball.velocity.x *= -0.5; }
-    if (ball.position.x > mx) { ball.position.x = mx; ball.velocity.x *= -0.5; }
-    if (ball.position.z < -mz) { ball.position.z = -mz; ball.velocity.z *= -0.5; }
-    if (ball.position.z > mz) { ball.position.z = mz; ball.velocity.z *= -0.5; }
+    const clearedBoards = (ball.position.y - BALL_RADIUS) > BOARD_HEIGHT;
+    let bouncedBoard = false;
+    let wentOverBoards = false;
+
+    if (ball.position.x < -mx) {
+      if (clearedBoards) { wentOverBoards = true; }
+      else { ball.position.x = -mx; ball.velocity.x *= -0.65; bouncedBoard = true; }
+    } else if (ball.position.x > mx) {
+      if (clearedBoards) { wentOverBoards = true; }
+      else { ball.position.x = mx; ball.velocity.x *= -0.65; bouncedBoard = true; }
+    }
+
+    if (ball.position.z < -mz) {
+      if (clearedBoards) { wentOverBoards = true; }
+      else { ball.position.z = -mz; ball.velocity.z *= -0.65; bouncedBoard = true; }
+    } else if (ball.position.z > mz) {
+      if (clearedBoards) { wentOverBoards = true; }
+      else { ball.position.z = mz; ball.velocity.z *= -0.65; bouncedBoard = true; }
+    }
+
+    if (bouncedBoard && ball.velocity.length() > 2) {
+      beep(220, 0.06, 'triangle', 0.09);
+    }
+
+    if (wentOverBoards && state.phase === 'playing' && (ball.lastShooterTeam || ball.lastTeam)) {
+      const last = ball.lastShooterTeam || ball.lastTeam;
+      const other = last === 'blue' ? 'red' : 'blue';
+      startFreeHit(other, ball.position.clone());
+      return;
+    }
     for (const d of [-1, 1]) {
       const L = d * GOAL_X_OFFSET, hw = GOAL_WIDTH / 2;
       const u = d * (ball.position.x - L), pu = d * (ball.prev.x - L);
@@ -1715,11 +1977,11 @@ function updateBall(dt) {
         ball.velocity.x = d * Math.abs(ball.velocity.x) * 0.5;
       }
     }
-    if (state.phase === 'playing') {
+    if (state.phase === 'playing' || state.phase === 'shootout') {
       const t = nowSec(), speed = ball.velocity.length();
       for (const g of allGoalies) {
         if (g.hasBall || t - g.lastRelease < 0.8 || t < g.nextTry) continue;
-        if (segDist(g.pos.clone().setY(ball.position.y), ball.prev, ball.position) >= 0.75) continue;
+        if (segDist(g.pos.clone().setY(ball.position.y), ball.prev, ball.position) >= 0.85) continue;
         const isOppShot = ball.lastShooterTeam && ball.lastShooterTeam !== g.team;
         if (speed > 40) {
           const bd = ball.position.clone().sub(g.pos); bd.y = 0; bd.normalize();
@@ -1733,6 +1995,10 @@ function updateBall(dt) {
         setPossessor(g);
         ball.position.copy(g.attachPoint());
         g.throwCd = 1.2;
+        if (state.phase === 'shootout') {
+          showMsg('SAVED!', 1.2);
+          state.shootout.timer = Math.max(state.shootout.timer, 1.4);
+        }
         break;
       }
     }
@@ -2057,7 +2323,7 @@ passTargetRing.visible = false;
 scene.add(passTargetRing);
 
 function updateAimLine() {
-  const show = gameStarted && human.hasBall && state.phase === 'playing' && !state.gameOver;
+  const show = gameStarted && human.hasBall && (state.phase === 'playing' || state.phase === 'free_hit' || state.phase === 'shootout') && !state.gameOver;
   aimLine.visible = aimMarker.visible = show;
   if (!show) return;
   let speed, vy = 0;
@@ -2085,9 +2351,15 @@ function updateAimLine() {
     if (onG) vy = 0; else vy -= 18 * h;
     x += vx * h; z += vz * h; y += vy * h;
     if (y <= BALL_RADIUS) { y = BALL_RADIUS; if (vy < -2) { vy *= -0.5; vx *= 0.85; vz *= 0.85; } else vy = 0; }
-    const hit = Math.abs(x) > mx || Math.abs(z) > mz;
-    x = Math.max(-mx, Math.min(mx, x)); z = Math.max(-mz, Math.min(mz, z));
-    if (hit) break;
+    const hitX = Math.abs(x) > mx, hitZ = Math.abs(z) > mz;
+    if (hitX || hitZ) {
+      if ((y - BALL_RADIUS) > BOARD_HEIGHT) {
+        push();
+        break;
+      }
+      if (hitX) { x = Math.sign(x) * mx; vx *= -0.65; }
+      if (hitZ) { z = Math.sign(z) * mz; vz *= -0.65; }
+    }
     if (i % 3 === 0) push();
     if (Math.hypot(vx, vz) < 0.8 && y <= BALL_RADIUS + 0.02) break;
   }
@@ -2097,7 +2369,7 @@ function updateAimLine() {
   aimMarker.position.set(x, 0.03, z);
 }
 function updatePassAim() {
-  const show = gameStarted && !state.gameOver && state.phase === 'playing' && human.hasBall && input.passAiming;
+  const show = gameStarted && !state.gameOver && (state.phase === 'playing' || state.phase === 'free_hit') && human.hasBall && input.passAiming;
   if (!show) {
     passLine.visible = false;
     passTargetRing.visible = false;
@@ -2138,6 +2410,28 @@ function updateCamera(dt, replayMode = false) {
     }
     return;
   }
+
+  // Watch the other team when it is their turn
+  const oppTurn =
+    (state.phase === 'shootout' && state.shootout.turn === 'red') ||
+    (state.phase === 'free_hit' && state.freeHit.team === 'red') ||
+    (state.phase === 'playing' && state.ballPossessor && state.ballPossessor.team === 'red' && input.camIndex === 0);
+
+  if (oppTurn) {
+    const focusPlayer =
+      (state.phase === 'shootout' && state.shootout.shooter) ||
+      (state.phase === 'free_hit' && state.freeHit.taker) ||
+      state.ballPossessor ||
+      faceoffOpp;
+    const fx = focusPlayer.pos.x;
+    const fz = focusPlayer.pos.z;
+    const lookX = state.phase === 'shootout' ? -GOAL_X_OFFSET * 0.45 : ball.position.x;
+    const lookZ = state.phase === 'shootout' ? fz * 0.5 : ball.position.z;
+    camera.position.lerp(new THREE.Vector3(fx + 7.5 * s, 5.2 * Math.max(0.85, s), fz + 2.5 * s), Math.min(dt * 5, 1));
+    camera.lookAt(lookX, 0.9, lookZ);
+    return;
+  }
+
   if (input.camIndex === 1) {
     camera.position.lerp(new THREE.Vector3(0, 52 * s, 24 * s), Math.min(dt * 4, 1));
     camera.lookAt(0, 0, 0);
@@ -2235,25 +2529,11 @@ function animate(now) {
 
   if (!state.gameOver && state.phase === 'playing' && state.periodTime >= state.periodDuration) {
     if (state.period >= state.maxPeriods) {
-      state.gameOver = true; state.phase = 'game_over';
-      endWhistle();
-      if (document.exitPointerLock) document.exitPointerLock();
-      gameOverOverlay.style.display = 'flex';
-      gameOverTitle.textContent = state.scoreBlue > state.scoreRed ? `${state.teamName} Wins!` : state.scoreRed > state.scoreBlue ? `${state.redName} Wins!` : 'Draw!';
-      const totalPoss = state.stats.possessionBlue + state.stats.possessionRed || 1;
-      const bluePct = Math.round(state.stats.possessionBlue / totalPoss * 100);
-      const redPct = 100 - bluePct;
-      gameOverSub.textContent = `${state.teamName} ${state.scoreBlue} - ${state.scoreRed} ${state.redName}`;
-      gameOverStats.innerHTML = `
-        <div class="stat-val" style="color:var(--blue)">${bluePct}%</div><div class="stat-label">Possession</div><div class="stat-val" style="color:var(--red)">${redPct}%</div>
-        <div class="stat-val">${state.stats.passesBlue}</div><div class="stat-label">Passes</div><div class="stat-val">${state.stats.passesRed}</div>
-        <div class="stat-val">${state.stats.shotsBlue}</div><div class="stat-label">Shots</div><div class="stat-val">${state.stats.shotsRed}</div>
-        <div class="stat-val">${state.stats.savesBlue}</div><div class="stat-label">Saves</div><div class="stat-val">${state.stats.savesRed}</div>
-      `;
-      skillPanel.style.display = 'none';
-      input.charging = false; input.passAiming = false;
-      powerContainer.classList.remove('active');
-      setPossessor(null);
+      if (state.scoreBlue === state.scoreRed) {
+        startShootout();
+      } else {
+        endGameFinal();
+      }
     } else {
       state.phase = 'halftime'; state.breakTimer = 5; state.lastBreakSec = 0;
       setPossessor(null);
@@ -2290,7 +2570,114 @@ function animate(now) {
     if (state.goalTimer <= 0) resetFaceoff();
   }
 
+  if (state.phase === 'free_hit') {
+    const fh = state.freeHit;
+    fh.timer += dt;
+    for (const p of allPlayers) {
+      if (p !== fh.taker) { p.vel.set(0, 0, 0); }
+    }
+    if (fh.team === 'blue') {
+      const shootHeld = actionPressed('shoot');
+      const passHeld = actionPressed('pass');
+      if (shootHeld && !input.charging) {
+        input.charging = true; input.chargeStart = nowSec();
+        powerContainer.classList.add('active');
+      }
+      if (!shootHeld && input.charging) {
+        shoot(fh.taker, Math.min(1, (nowSec() - input.chargeStart) / 1.2));
+        input.charging = false; powerContainer.classList.remove('active'); powerFill.style.width = '0%';
+        state.freeHit.active = false; state.phase = 'playing';
+      }
+      if (passHeld && !input.passAiming) { input.passAiming = true; input.passTarget = null; }
+      if (!passHeld && input.passAiming) {
+        const tgt = findPassTarget(fh.taker, getPassPreferPoint());
+        if (tgt) passTo(fh.taker, tgt); else pass(fh.taker);
+        input.passAiming = false; input.passTarget = null;
+        if (passLine) passLine.visible = false;
+        if (passTargetRing) passTargetRing.visible = false;
+        state.freeHit.active = false; state.phase = 'playing';
+      }
+      if (input.charging) powerFill.style.width = `${Math.min(1, (nowSec() - input.chargeStart) / 1.2) * 100}%`;
+    } else if (fh.timer >= 1.2) {
+      const tgt = findPassTarget(fh.taker, null);
+      if (tgt) passTo(fh.taker, tgt); else pass(fh.taker);
+      state.freeHit.active = false; state.phase = 'playing';
+    }
+  }
+
   const overheadNow = input.camIndex === 1 || input.camIndex === 3;
+
+  if (state.phase === 'shootout') {
+    const so = state.shootout;
+    so.timer += dt;
+    if (!so.shotTaken) {
+      if (so.turn === 'blue') {
+        const move = new THREE.Vector3();
+        if (overheadNow) {
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+          right.y = 0;
+          if (right.lengthSq() < 1e-6) right.set(1, 0, 0); else right.normalize();
+          const fwd = new THREE.Vector3();
+          camera.getWorldDirection(fwd);
+          fwd.y = 0;
+          if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); else fwd.normalize();
+          if (actionPressed('left')) move.sub(right);
+          if (actionPressed('right')) move.add(right);
+          if (actionPressed('up')) move.add(fwd);
+          if (actionPressed('down')) move.sub(fwd);
+        } else {
+          const cf = new THREE.Vector3();
+          camera.getWorldDirection(cf); cf.y = 0; cf.normalize();
+          const cr = new THREE.Vector3().crossVectors(cf, new THREE.Vector3(0, 1, 0)).normalize();
+          if (actionPressed('up')) move.add(cf);
+          if (actionPressed('down')) move.sub(cf);
+          if (actionPressed('left')) move.sub(cr);
+          if (actionPressed('right')) move.add(cr);
+        }
+        const currentSpeed = human.speed * (actionPressed('sprint') ? 1.5 : 1.1);
+        if (move.lengthSq() > 0) {
+          move.normalize();
+          human.vel.x += move.x * currentSpeed * dt * 4.5;
+          human.vel.z += move.z * currentSpeed * dt * 4.5;
+        }
+        const mag = Math.hypot(human.vel.x, human.vel.z);
+        if (mag > currentSpeed) { human.vel.x *= currentSpeed / mag; human.vel.z *= currentSpeed / mag; }
+
+        const shootHeld = actionPressed('shoot');
+        if (shootHeld && human.hasBall && !input.charging) {
+          input.charging = true; input.chargeStart = nowSec();
+          powerContainer.classList.add('active');
+        }
+        if (!shootHeld && input.charging) {
+          if (human.hasBall) {
+            shoot(human, Math.min(1, (nowSec() - input.chargeStart) / 1.2));
+            so.shotTaken = true; so.timer = 0; so.blueShots++;
+          }
+          input.charging = false; powerContainer.classList.remove('active'); powerFill.style.width = '0%';
+        }
+        if (input.charging && human.hasBall) powerFill.style.width = `${Math.min(1, (nowSec() - input.chargeStart) / 1.2) * 100}%`;
+      }
+    } else {
+      const g = checkGoal();
+      if (g) {
+        if (so.turn === 'blue' && g === 'blue') { so.blueGoals++; state.scoreBlue++; scoreBlueEl.textContent = state.scoreBlue; showMsg('PENALTY GOAL!', 1.2); goalSnd(); }
+        if (so.turn === 'red' && g === 'red') { so.redGoals++; state.scoreRed++; scoreRedEl.textContent = state.scoreRed; showMsg('PENALTY GOAL!', 1.2); goalSnd(); }
+        ball.velocity.set(0, 0, 0);
+        so.timer = 2.0;
+      }
+      const ballStopped = ball.free && Math.hypot(ball.velocity.x, ball.velocity.z) < 0.35 && so.timer > 0.7;
+      if (so.timer >= 2.2 || ballStopped) {
+        if (so.blueShots >= 5 && so.redShots >= 5 && so.blueGoals !== so.redGoals) {
+          endGameFinal();
+        } else if (so.blueShots >= 6 && so.redShots >= 6 && so.blueGoals === so.redGoals) {
+          endGameFinal();
+        } else {
+          so.turn = so.turn === 'blue' ? 'red' : 'blue';
+          setupPenaltyShot();
+        }
+      }
+    }
+  }
 
   if (state.phase === 'playing') {
     state.periodTime += dt;
@@ -2327,7 +2714,6 @@ function animate(now) {
       }
     }
 
-    // Hold-to-shoot and hold-to-pass via keybinds (keyboard or mouse)
     const shootHeld = actionPressed('shoot');
     const passHeld = actionPressed('pass');
     if (shootHeld && human.hasBall && !input.charging) {
@@ -2410,7 +2796,27 @@ function animate(now) {
     else if (input.charging) { input.charging = false; powerContainer.classList.remove('active'); powerFill.style.width = '0%'; }
   }
 
-  if (state.phase !== 'playing') input.aimYaw = human.facing;
+  if ((state.phase === 'free_hit' && state.freeHit.team === 'blue') || (state.phase === 'shootout' && state.shootout.turn === 'blue')) {
+    if (document.pointerLockElement) {
+      human.targetFacing = input.aimYaw;
+    } else if (overheadNow) {
+      const gp = getMouseGround();
+      if (gp) {
+        const dx = gp.x - human.pos.x, dz = gp.z - human.pos.z;
+        if (dx * dx + dz * dz > 0.04) human.targetFacing = Math.atan2(dz, dx);
+      }
+    } else {
+      aimPoint.set(human.pos.x, 0.9, human.pos.z).project(camera);
+      const sx = (aimPoint.x + 1) / 2 * innerWidth, sy = (1 - aimPoint.y) / 2 * innerHeight;
+      const adx = input.mx - sx, ady = input.my - sy;
+      if (adx * adx + ady * ady > 400) {
+        const fx = Math.cos(camYaw), fz = Math.sin(camYaw);
+        human.targetFacing = Math.atan2(-ady * fz + adx * fx, -ady * fx - adx * fz);
+      }
+    }
+  } else if (state.phase !== 'playing') {
+    input.aimYaw = human.facing;
+  }
 
   for (const p of allPlayers) if (!p.isHuman) updateBot(p, dt);
   for (const p of allPlayers) p.update(dt);
@@ -2424,9 +2830,9 @@ function animate(now) {
   updateAimLine();
   updatePassAim();
 
-  const showGame = gameStarted && !state.gameOver && state.phase === 'playing';
+  const showGame = gameStarted && !state.gameOver && (state.phase === 'playing' || state.phase === 'free_hit' || state.phase === 'shootout');
 
-  const showSwitchArrow = showGame && !human.hasBall;
+  const showSwitchArrow = showGame && !human.hasBall && state.phase === 'playing';
   const switchTarget = showSwitchArrow ? findSwitchTarget() : null;
   controlArrow.visible = showSwitchArrow && !!switchTarget;
   if (controlArrow.visible) {
