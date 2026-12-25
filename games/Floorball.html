@@ -2411,24 +2411,15 @@ function updateCamera(dt, replayMode = false) {
     return;
   }
 
-  // Watch the other team when it is their turn
-  const oppTurn =
-    (state.phase === 'shootout' && state.shootout.turn === 'red') ||
-    (state.phase === 'free_hit' && state.freeHit.team === 'red') ||
-    (state.phase === 'playing' && state.ballPossessor && state.ballPossessor.team === 'red' && input.camIndex === 0);
+ // Watch the other team ONLY during their penalty shot
+  const oppTurn = state.phase === 'shootout' && state.shootout.turn === 'red';
 
   if (oppTurn) {
-    const focusPlayer =
-      (state.phase === 'shootout' && state.shootout.shooter) ||
-      (state.phase === 'free_hit' && state.freeHit.taker) ||
-      state.ballPossessor ||
-      faceoffOpp;
+    const focusPlayer = state.shootout.shooter || faceoffOpp;
     const fx = focusPlayer.pos.x;
     const fz = focusPlayer.pos.z;
-    const lookX = state.phase === 'shootout' ? -GOAL_X_OFFSET * 0.45 : ball.position.x;
-    const lookZ = state.phase === 'shootout' ? fz * 0.5 : ball.position.z;
     camera.position.lerp(new THREE.Vector3(fx + 7.5 * s, 5.2 * Math.max(0.85, s), fz + 2.5 * s), Math.min(dt * 5, 1));
-    camera.lookAt(lookX, 0.9, lookZ);
+    camera.lookAt(-GOAL_X_OFFSET * 0.45, 0.9, fz * 0.5);
     return;
   }
 
