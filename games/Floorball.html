@@ -1030,27 +1030,29 @@ function createEntities(mode) {
   human = new Player(-1.5 * s, 0, 'blue', true);
   human.role = 'support'; human.lane = 0;
   blueTeam = [human];
-  if perTeam === 10:
-    const blueConfigs = perTeam === 10 ? [
-      { x: -5, z: 4, role: 'forward', lane: 1.2 },
-      { x: -5, z: -4, role: 'forward', lane: -1.2 },
-      { x: -10, z: 2, role: 'support', lane: 0.5 },
-      { x: -14, z: -2, role: 'defender', lane: -0.4 },
-      { x: -5, z: 4, role: 'forward', lane: 1.2 },
-      { x: -5, z: -4, role: 'forward', lane: -1.2 },
-      { x: -10, z: 2, role: 'support', lane: 0.5 },
-      { x: -14, z: -2, role: 'defender', lane: -0.4 },
-    ]
-  else:
-    const blueConfigs = perTeam === 5 ? [
-      { x: -5, z: 4, role: 'forward', lane: 1.2 },
-      { x: -5, z: -4, role: 'forward', lane: -1.2 },
-      { x: -10, z: 2, role: 'support', lane: 0.5 },
-      { x: -14, z: -2, role: 'defender', lane: -0.4 },
-    ] : [
-      { x: -4, z: 2.6, role: 'forward', lane: 1 },
-      { x: -4, z: -2.6, role: 'defender', lane: -1 },
-    ];
+  const blueConfigsBySize = {
+  5: [
+    { x: -5, z: 4, r: 'forward', l: 1.2 },
+    { x: -5, z: -4, r: 'forward', l: -1.2 },
+    { x: -10, z: 2, r: 'support', l: 0.5 },
+    { x: -14, z: -2, r: 'defender', l: -0.4 },
+  ],
+  3: [
+    { x: -4, z: 2.6, r: 'forward', l: 1 },
+    { x: -4, z: -2.6, r: 'defender', l: -1 },
+  ],
+  10: [
+    { x: -5, z: 4, r: 'forward', l: 1.2 },
+    { x: -5, z: -4, r: 'forward', l: -1.2 },
+    { x: -10, z: 2, r: 'support', l: 0.5 },
+    { x: -14, z: -2, r: 'defender', l: -0.4 },
+    { x: -6, z: 4, r: 'forward', l: 1.2 },
+    { x: -6, z: -4, r: 'forward', l: -1.2 },
+    { x: -11, z: 2, r: 'support', l: 0.5 },
+    { x: -15, z: -2, r: 'defender', l: -0.4 },
+    { x: -16, z: -2, r: 'defender', l: -0.4 },
+  ],
+};
   
   for (const c of blueConfigs) {
     const p = new Player(c.x * s, c.z * s, 'blue');
@@ -1059,17 +1061,33 @@ function createEntities(mode) {
   }
 
   redTeam = [];
-  const redConfigs = perTeam === 5 ? [
-    { x: 1.5, z: 0, role: 'support', lane: 0 },
-    { x: 5, z: 4, role: 'forward', lane: 1.2 },
-    { x: 5, z: -4, role: 'forward', lane: -1.2 },
-    { x: 10, z: 2, role: 'support', lane: 0.5 },
-    { x: 14, z: -2, role: 'defender', lane: -0.4 },
-  ] : [
-    { x: 1.2, z: 0, role: 'support', lane: 0 },
-    { x: 4, z: 2.6, role: 'forward', lane: 1 },
-    { x: 4, z: -2.6, role: 'defender', lane: -1 },
-  ];
+  const redConfigsBySize = {
+  5: [
+    { x: 1.5, z: 0, r: 'support', l: 0 },
+    { x: 5, z: 4, r: 'forward', l: 1.2 },
+    { x: 5, z: -4, r: 'forward', l: -1.2 },
+    { x: 10, z: 2, r: 'support', l: 0.5 },
+    { x: 14, z: -2, r: 'defender', l: -0.4 },
+  ],
+  3: [
+    { x: 1.2, z: 0, r: 'support', l: 0 },
+    { x: 4, z: 2.6, r: 'forward', l: 1 },
+    { x: 4, z: -2.6, r: 'defender', l: -1 },
+  ],
+  10: [
+    { x: 1.5, z: 0, r: 'support', l: 0 },
+    { x: 5, z: 4, r: 'forward', l: 1.2 },
+    { x: 5, z: -4, r: 'forward', l: -1.2 },
+    { x: 10, z: 2, r: 'support', l: 0.5 },
+    { x: 14, z: -2, r: 'defender', l: -0.4 },
+    { x: 2, z: 0, r: 'support', l: 0 },
+    { x: 3, z: 0, r: 'support', l: 0 },
+    { x: 6, z: 4, r: 'forward', l: 1.2 },
+    { x: 7, z: -4, r: 'forward', l: -1.2 },
+    { x: 11, z: 2, r: 'support', l: 0.5 },
+    { x: 15, z: -2, r: 'defender', l: -0.4 },
+  ],
+};
   for (const c of redConfigs) {
     const p = new Player(c.x * s, c.z * s, 'red');
     p.role = c.role; p.lane = c.lane;
