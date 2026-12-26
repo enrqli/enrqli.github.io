@@ -440,6 +440,36 @@ const state={
   shootout:{active:false,blueShots:0,redShots:0,blueGoals:0,redGoals:0,turn:'blue',timer:0,shotTaken:false,shooter:null,feintDir:1,feintTimer:0},
   mp:{enabled:false,role:null,roomCode:'',connected:false,remoteMove:{x:0,y:0},remoteAim:0,remoteSprint:false,remoteActiveIdx:0,hostSkipVoted:false,guestSkipVoted:false},
 };
+
+// Progress is stored locally in this browser/device. It is never sent to multiplayer opponents.
+const PROGRESS_STORAGE_KEY='floorball_singleplayer_progress_v1';
+function loadSingleplayerProgress(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(PROGRESS_STORAGE_KEY)||'null');
+    if(!saved||typeof saved!=='object')return;
+    if(Number.isFinite(saved.skillPoints))state.skillPoints=Math.max(0,saved.skillPoints);
+    if(Array.isArray(saved.skillLevels)&&saved.skillLevels.length===5)
+      state.skillLevels=saved.skillLevels.map(v=>Math.max(0,Math.min(3,Number(v)||0)));
+    if(Array.isArray(saved.ownedCourts))
+      state.ownedCourts=['classic',...saved.ownedCourts.filter(id=>COURT_THEMES[id])].filter((v,i,a)=>a.indexOf(v)===i);
+    if(typeof saved.currentCourt==='string'&&(saved.currentCourt==='classic'||COURT_THEMES[saved.currentCourt])&&state.ownedCourts.includes(saved.currentCourt))
+      state.currentCourt=saved.currentCourt;
+    if(Array.isArray(saved.ownedStarters))
+      state.ownedStarters=saved.ownedStarters.filter(id=>STARTERS.some(st=>st.id===id));
+  }catch(e){console.warn('Could not load local floorball progress:',e);}
+}
+function saveSingleplayerProgress(){
+  if(state.mp.enabled)return;
+  try{
+    localStorage.setItem(PROGRESS_STORAGE_KEY,JSON.stringify({
+      skillPoints:state.skillPoints,skillLevels:state.skillLevels,
+      ownedCourts:state.ownedCourts,currentCourt:state.currentCourt,ownedStarters:state.ownedStarters
+    }));
+  }catch(e){console.warn('Could not save local floorball progress:',e);}
+}
+const activeSkillLevel=i=>state.mp.enabled?0:(state.skillLevels[i]||0);
+loadSingleplayerProgress();
+
 const input={keys:{},mouseButtons:{mouse0:false,mouse1:false,mouse2:false},charging:false,chargeStart:0,aimYaw:0,lockFailed:false,mx:innerWidth/2,my:innerHeight/2,camIndex:0,camToggle:false,passAiming:false,passTarget:null,joyVec:{x:0,y:0},mobSprint:false};
 const DIFFICULTY={
   easy:{botBase:.8,botSprint:1.22,passCooldown:2.8,passRandom:.25,hardPressPass:false,shootRate:.7},
@@ -915,7 +945,7 @@ class Player{
         this.dribbleOff=this.targetDribbleOff;
       }
     }else{
-      this.dribbleOff+=(this.targetDribbleOff-this.dribbleOff)*Math.min(dt*(this.isHuman?12+state.skillLevels[2]*4:12),1);
+      this.dribbleOff+=(this.targetDribbleOff-this.dribbleOff)*Math.min(dt*(this.isHuman?12+activeSkillLevel(2)*4:12),1);
     }
     const moveSpeed=Math.hypot(this.vel.x,this.vel.z);
     if(this.hasBall&&moveSpeed>.25)this.dribblePhase+=dt*(7+Math.min(1,moveSpeed/7)*4);
@@ -1182,7 +1212,7 @@ function createEntities(mode){
   goalieBlue=new Goalkeeper(-(GOAL_X_OFFSET-.35),'blue');goalieRed=new Goalkeeper(GOAL_X_OFFSET-.35,'red');allGoalies=[goalieBlue,goalieRed];
   goalieBlue.clampInsideGoal();goalieRed.clampInsideGoal();
 }
-const applySkillEffects=()=>{for(const p of blueTeam)p.speed=7.5+state.skillLevels[0]*.5;};
+const applySkillEffects=()=>{for(const p of blueTeam)p.speed=7.5+activeSkillLevel(0)*.5;};
 function setTeamColor(team,hex){
   const isB=team==='blue';if(isB){state.blueColor=hex;document.documentElement.style.setProperty('--blue',hex);}else{state.redColor=hex;document.documentElement.style.setProperty('--red',hex);}
   const c=new THREE.Color(hex),dark=c.clone().multiplyScalar(.65);
@@ -1563,26 +1593,26 @@ function checkGoal(){
   if(ball.prev.x-line<=0&&p.x-line>0)return'blue';if(ball.prev.x+line>=0&&p.x+line<0)return'red';return null;
 }
 function scoreGoal(team){
-  if(team==='blue'){state.scoreBlue++;scoreBlueEl.textContent=state.scoreBlue;state.skillPoints+=100;showMsg(`GOAL ${state.teamName}!`,2.5);}
+  if(team==='blue'){state.scoreBlue++;scoreBlueEl.textContent=state.scoreBlue;if(!state.mp.enabled){state.skillPoints+=100;saveSingleplayerProgress();}showMsg(`GOAL ${state.teamName}!`,2.5);}
   else{state.scoreRed++;scoreRedEl.textContent=state.scoreRed;showMsg(`GOAL ${state.redName}!`,1.8);}
   goalSnd();updateSkills();setPossessor(null);ball.velocity.set(0,0,0);replay.scoredBy=team;startReplay();
 }
 function attemptSteal(stealer,target){
   if(state.phase==='free_hit'||state.freeHit.active||state.phase==='shootout'||!target?.hasBall||target instanceof Goalkeeper)return false;
   if(!stealer.isHuman&&nowSec()-state.possessionStart<1.5)return false;
-  const range=2.45+(stealer.isHuman?state.skillLevels[3]*.3:0);
+  const range=2.45+(stealer.isHuman?activeSkillLevel(3)*.3:0);
   if((stealer.isHuman?stealer.pos.distanceTo(target.pos):stealer.attachPoint().distanceTo(ball.position))>(stealer.isHuman?range:1.15))return false;
   if(stealer.lastSteal&&nowSec()-stealer.lastSteal<.45)return false;
   stealer.lastSteal=nowSec();
   if(Math.random()<(stealer.isHuman?.68:.4)){
     setPossessor(stealer);ball.position.copy(stealer.attachPoint());ball.velocity.set(0,0,0);
-    if(stealer.isHuman){state.skillPoints+=25;updateSkills();}stealSnd();return true;
+    if(stealer.isHuman&&!state.mp.enabled){state.skillPoints+=25;saveSingleplayerProgress();updateSkills();}stealSnd();return true;
   }
   return false;
 }
 function shoot(player,power){
   if(!player.hasBall)return;if(player.team==='blue')state.stats.shotsBlue++;else state.stats.shotsRed++;
-  ball.lastShooterTeam=player.team;const v=player.shotDir().multiplyScalar(30+power*(55+(player.isHuman?state.skillLevels[1]*15:0)));
+  ball.lastShooterTeam=player.team;const v=player.shotDir().multiplyScalar(30+power*(55+(player.isHuman?activeSkillLevel(1)*15:0)));
   v.y=Math.min(1,power)*7.6;releaseBall(v);shotSnd(power);
 }
 function chip(player,speed){
@@ -1620,7 +1650,7 @@ function doAction(action){
     else if(action==='steal')handleStealOrFaceoff();
     return;
   }
-  if(action==='forehand'||action==='backhand'){if(action==='forehand')human.forehand();else human.backhand();if(!human.hasBall){let c=null,b=2.8+state.skillLevels[3]*.3;for(const p of allPlayers)if(p!==human&&p.hasBall&&p.team!==human.team){const d=human.pos.distanceTo(p.pos);if(d<b){b=d;c=p;}}if(c)attemptSteal(human,c);}}
+  if(action==='forehand'||action==='backhand'){if(action==='forehand')human.forehand();else human.backhand();if(!human.hasBall){let c=null,b=2.8+activeSkillLevel(3)*.3;for(const p of allPlayers)if(p!==human&&p.hasBall&&p.team!==human.team){const d=human.pos.distanceTo(p.pos);if(d<b){b=d;c=p;}}if(c)attemptSteal(human,c);}}
   else if(action==='chip'&&!state.gameOver&&(state.phase==='playing'||state.phase==='shootout'))chip(human);
   else if(action==='steal')handleStealOrFaceoff();
 }
@@ -1853,20 +1883,20 @@ function updateSkills(){
   const shopTab=document.querySelector('.home-tab[data-tab="shop"]');
   if(shopTab)shopTab.classList.toggle('has-dot',anyShopAffordable());
 }
-function buyUpgrade(i){const c=getSkillCost(i);if(c===null)return{ok:false,reason:'max'};if(state.skillPoints<c)return{ok:false,reason:'points'};state.skillPoints-=c;state.skillLevels[i]++;applySkillEffects();updateSkills();beep(700,.15,'sine',.2);return{ok:true};}
+function buyUpgrade(i){const c=getSkillCost(i);if(c===null)return{ok:false,reason:'max'};if(state.skillPoints<c)return{ok:false,reason:'points'};state.skillPoints-=c;state.skillLevels[i]++;saveSingleplayerProgress();applySkillEffects();updateSkills();beep(700,.15,'sine',.2);return{ok:true};}
 const flashShop=txt=>{shopMsg.textContent=txt;setTimeout(()=>{if(shopMsg.textContent===txt)shopMsg.textContent='';},1600);};
 skillBtns.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(!state.gameOver){showMsg('Upgrades available in the home shop!',1.5);return;}const r=buyUpgrade(+b.dataset.skill);showMsg(r.ok?`Upgraded: ${state.skillNames[+b.dataset.skill]} Lv ${state.skillLevels[+b.dataset.skill]}!`:r.reason==='max'?'Already max level':'Not enough points',1.5);}));
 homeShopBtns.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();initAudio();const i=+b.dataset.shopSkill,r=buyUpgrade(i);flashShop(r.ok?`${state.skillNames[i]} upgraded to Lv ${state.skillLevels[i]}!`:r.reason==='max'?'Already max level.':'Not enough points.');}));
 courtBtns.forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();initAudio();const id=b.dataset.court,th=COURT_THEMES[id];if(!th)return;
-  if(!state.ownedCourts.includes(id)){if(state.skillPoints<th.cost){flashShop('Not enough points.');return;}state.skillPoints-=th.cost;state.ownedCourts.push(id);beep(700,.15,'sine',.2);flashShop(`Unlocked ${th.name} court!`);}
+  if(!state.ownedCourts.includes(id)){if(state.skillPoints<th.cost){flashShop('Not enough points.');return;}state.skillPoints-=th.cost;state.ownedCourts.push(id);saveSingleplayerProgress();beep(700,.15,'sine',.2);flashShop(`Unlocked ${th.name} court!`);}
   state.currentCourt=id;const m=gameStarted?state.gameMode:(modeSelect.value||'5v5');setupRink(m);
   if(!gameStarted||state.gameOver){createEntities(m);setTeamColor('blue',state.blueColor);setTeamColor('red',state.redColor);applySkillEffects();applyHandedness();}
   updateSkills();
 }));
 starterBtns.forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();initAudio();const st=STARTERS.find(x=>x.id===b.dataset.starter);if(!st||state.ownedStarters.includes(st.id))return;
-  if(state.skillPoints<st.cost){flashShop('Not enough points.');return;}state.skillPoints-=st.cost;state.ownedStarters.push(st.id);st.apply();applySkillEffects();updateSkills();flashShop(`${st.name} unlocked!`);beep(700,.15,'sine',.2);
+  if(state.skillPoints<st.cost){flashShop('Not enough points.');return;}state.skillPoints-=st.cost;state.ownedStarters.push(st.id);st.apply();saveSingleplayerProgress();applySkillEffects();updateSkills();flashShop(`${st.name} unlocked!`);beep(700,.15,'sine',.2);
 }));
 homeTabs.forEach(tab=>tab.addEventListener('click',()=>{
   homeTabs.forEach(x=>x.classList.toggle('active',x===tab));
@@ -2020,7 +2050,7 @@ function updateAimLine(){
   const show=gameStarted&&human&&human.hasBall&&(state.phase==='playing'||state.phase==='free_hit'||state.phase==='shootout')&&!state.gameOver;
   aimLine.visible=aimMarker.visible=show;if(!show)return;
   let speed,vy=0;
-  if(input.charging){const p=Math.min(1,(nowSec()-input.chargeStart)/1.2);speed=30+p*(55+state.skillLevels[1]*15);vy=p*7.6;aimMat.color.setHSL(.33*(1-p),1,.6);}
+  if(input.charging){const p=Math.min(1,(nowSec()-input.chargeStart)/1.2);speed=30+p*(55+activeSkillLevel(1)*15);vy=p*7.6;aimMat.color.setHSL(.33*(1-p),1,.6);}
   else{speed=78;aimMat.color.set(0x7fffa0);}
   aimMarker.material.color.copy(aimMat.color);
   const yaw=(state.mp.enabled&&state.mp.role==='guest')?human.targetFacing:human.facing;
