@@ -694,6 +694,17 @@ function connectMpChannel(code){
     }else if(d.type==='match_go'&&state.mp.role==='guest'){
       mpLobbyEl.style.display='none';
       launchMatchSession();
+    }else if(d.type==='match_finished'&&state.mp.role==='guest'){
+      if(!state.gameOver){
+        state.scoreBlue=Number(d.scoreBlue)||0;
+        state.scoreRed=Number(d.scoreRed)||0;
+        state.period=Number(d.period)||state.period;
+        if(d.stats&&typeof d.stats==='object')state.stats={...state.stats,...d.stats};
+        if(d.shootout&&typeof d.shootout==='object')state.shootout={...state.shootout,...d.shootout};
+        scoreBlueEl.textContent=state.scoreBlue;
+        scoreRedEl.textContent=state.scoreRed;
+        endGameFinal();
+      }
     }else if(d.type==='guest_input'&&state.mp.role==='host'){
       state.mp.remoteMove=d.move||{x:0,y:0};
       state.mp.remoteAim=d.aim??Math.PI;
@@ -767,6 +778,7 @@ function connectMpChannel(code){
       if(d.nextPhase)state.phase=d.nextPhase;
     }else if(d.type==='host_state'&&state.mp.role==='guest'){
       state.scoreBlue=d.scoreBlue;state.scoreRed=d.scoreRed;state.period=d.period;state.periodTime=d.periodTime;state.phase=d.phase;
+      if(d.phase==='game_over'&&!state.gameOver){endGameFinal();}
       scoreBlueEl.textContent=state.scoreBlue;scoreRedEl.textContent=state.scoreRed;periodEl.textContent='P'+state.period;
       if(state.phase==='replay'){replayBanner.style.display='block';}
       else if(state.phase!=='replay_paused'){replayBanner.style.display='none';}
@@ -1541,7 +1553,13 @@ function setupPenaltyShot(){
   showMsg(so.turn==='blue'?`PENALTY ${so.blueShots+1}/5 · NO STEPPING BACK`:`PENALTY ${so.redShots+1}/5 · ${state.redName}`,1.8);
 }
 function endGameFinal(){
+  if(state.gameOver)return;
   state.gameOver=true;state.phase='game_over';state.shootout.active=false;endWhistle();mobileControlsEl.classList.remove('game-active');
+  if(state.mp.enabled&&state.mp.role==='host'&&mpChannel){
+    mpChannel.postMessage({room:state.mp.roomCode,sender:'host',type:'match_finished',
+      scoreBlue:state.scoreBlue,scoreRed:state.scoreRed,period:state.period,
+      stats:{...state.stats},shootout:{blueGoals:state.shootout.blueGoals,redGoals:state.shootout.redGoals}});
+  }
   if(document.exitPointerLock)document.exitPointerLock();gameOverOverlay.style.display='flex';
   const tieNote=state.shootout.blueGoals!==state.shootout.redGoals?` (SO ${state.shootout.blueGoals}-${state.shootout.redGoals})`:'';
   const bWin=state.scoreBlue>state.scoreRed||(state.scoreBlue===state.scoreRed&&state.shootout.blueGoals>state.shootout.redGoals);
@@ -2031,7 +2049,15 @@ document.addEventListener('pointerlockerror',()=>{input.lockFailed=true;});
 document.addEventListener('pointerlockchange',()=>{const overhead=input.camIndex===1||input.camIndex===3;if(!document.pointerLockElement&&gameStarted&&!state.gameOver&&!input.lockFailed&&!overhead&&state.phase==='playing')showMsg('Click to capture the mouse',2);});
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-playAgainBtn.addEventListener('click',()=>{gameOverOverlay.style.display=skillPanel.style.display='none';mobileControlsEl.classList.remove('game-active');homescreen.style.display='flex';});
+playAgainBtn.addEventListener('click',()=>{
+  if(state.mp.enabled)closeLobby();
+  state.gameOver=false;state.phase='menu';replay.active=false;
+  replayBanner.style.display=skipReplayBtn.style.display=replayOverlay.style.display='none';
+  gameOverOverlay.style.display=skillPanel.style.display='none';
+  mobileControlsEl.classList.remove('game-active');
+  homescreen.style.display='flex';
+  if(document.exitPointerLock)document.exitPointerLock();
+});
 const updateTimer=()=>{const r=Math.max(0,state.periodDuration-state.periodTime);timerEl.textContent=`${Math.floor(r/60)}:${Math.floor(r%60).toString().padStart(2,'0')}`;};
 
 const AIM_MAX=90,aimGeo=new THREE.BufferGeometry();
