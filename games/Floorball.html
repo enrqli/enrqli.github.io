@@ -1030,15 +1030,28 @@ function createEntities(mode) {
   human = new Player(-1.5 * s, 0, 'blue', true);
   human.role = 'support'; human.lane = 0;
   blueTeam = [human];
-  const blueConfigs = perTeam === 5 ? [
-    { x: -5, z: 4, role: 'forward', lane: 1.2 },
-    { x: -5, z: -4, role: 'forward', lane: -1.2 },
-    { x: -10, z: 2, role: 'support', lane: 0.5 },
-    { x: -14, z: -2, role: 'defender', lane: -0.4 },
-  ] : [
-    { x: -4, z: 2.6, role: 'forward', lane: 1 },
-    { x: -4, z: -2.6, role: 'defender', lane: -1 },
-  ];
+  if perTeam === 10:
+    const blueConfigs = perTeam === 10 ? [
+      { x: -5, z: 4, role: 'forward', lane: 1.2 },
+      { x: -5, z: -4, role: 'forward', lane: -1.2 },
+      { x: -10, z: 2, role: 'support', lane: 0.5 },
+      { x: -14, z: -2, role: 'defender', lane: -0.4 },
+      { x: -5, z: 4, role: 'forward', lane: 1.2 },
+      { x: -5, z: -4, role: 'forward', lane: -1.2 },
+      { x: -10, z: 2, role: 'support', lane: 0.5 },
+      { x: -14, z: -2, role: 'defender', lane: -0.4 },
+    ]
+  else:
+    const blueConfigs = perTeam === 5 ? [
+      { x: -5, z: 4, role: 'forward', lane: 1.2 },
+      { x: -5, z: -4, role: 'forward', lane: -1.2 },
+      { x: -10, z: 2, role: 'support', lane: 0.5 },
+      { x: -14, z: -2, role: 'defender', lane: -0.4 },
+    ] : [
+      { x: -4, z: 2.6, role: 'forward', lane: 1 },
+      { x: -4, z: -2.6, role: 'defender', lane: -1 },
+    ];
+  
   for (const c of blueConfigs) {
     const p = new Player(c.x * s, c.z * s, 'blue');
     p.role = c.role; p.lane = c.lane;
