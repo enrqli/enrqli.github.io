@@ -964,8 +964,6 @@ class Player{
     this.crouchAmt+=(this.targetCrouch-this.crouchAmt)*Math.min(dt*12,1);
     const cs=1-this.crouchAmt*.4;
     this.bodyMesh.scale.y=cs;this.bodyMesh.position.y=1.12*cs;this.shouldersMesh.position.y=1.4*cs;this.headMesh.position.y=1.7*cs;
-    if(this.receiveFaceUntil>nowSec())this.targetFacing=this.receiveFacing;
-    else this.receiveFaceUntil=0;
     let diff=((((this.targetFacing-this.facing+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2))-Math.PI;
     const mr=(this.isHuman?25:10)*dt;if(Math.abs(diff)>mr)diff=Math.sign(diff)*mr;
     this.facing+=diff;
@@ -1183,12 +1181,6 @@ function isLocalControlledPlayer(p){
 }
 function setPossessor(p){
   if(p&&p!==ball.possessor)state.possessionStart=nowSec();
-  const previousCarrier=ball.lastReleasedBy;
-  if(p&&previousCarrier instanceof Player&&p instanceof Player&&p!==previousCarrier&&p.team===previousCarrier.team){
-    p.receiveFacing=previousCarrier.facing;
-    p.receiveFaceUntil=nowSec()+.9;
-    p.targetFacing=p.receiveFacing;
-  }
   if(p){ball.lastReleasedBy=null;ball.lastReleaseTime=0;}
   if(ball.possessor)ball.possessor.hasBall=false;
   ball.possessor=p;ball.free=!p;if(p)p.hasBall=true;state.ballPossessor=p;ball.lastShooterTeam=null;
