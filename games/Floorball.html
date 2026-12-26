@@ -1495,8 +1495,12 @@ function resetFaceoff(){
   state.phase='faceoff';state.faceoffStage='waiting';state.faceoffDelay=1.5+Math.random()*3;state.faceoffTimer=0;
   state.playerReacted=state.faceoffResolved=false;state.playerReactionTime=state.botReactionTime=0;state.freeHit.active=false;_camLookInit=false;
   whistle.classList.remove('go');whistle.classList.add('active');whistle.textContent='WAIT';
-  const guestPicked=(state.mp.enabled&&state.mp.role==='host'&&redTeam&&redTeam[state.mp.remoteActiveIdx])?redTeam[state.mp.remoteActiveIdx]:initialHuman;
-  forceSetHuman(guestPicked,true);
+  // Each side must keep its own controlled player during a face-off:
+  // host controls Blue; guest controls Red. Never switch the host camera
+  // to the guest's selected Red defender.
+  const localFaceoffPlayer=(state.mp.enabled&&state.mp.role==='host')?initialHuman:
+    ((state.mp.enabled&&state.mp.role==='guest')?(redTeam?.[state.mp.remoteActiveIdx]||redTeam?.[0]||human):initialHuman);
+  forceSetHuman(localFaceoffPlayer,true);
   for(const p of allPlayers){placePlayer(p,p.homeX,p.homeZ);p.openSpot=p.openSpotCarrier=null;}
   human.crouchAmt=human.targetCrouch=0;applyHandedness();camYaw=human.targetFacing;
   goalieBlue.hasBall=goalieRed.hasBall=false;goalieBlue.standingUp=goalieRed.standingUp=false;goalieBlue.diveDir=goalieRed.diveDir=0;
