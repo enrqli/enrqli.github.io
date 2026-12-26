@@ -311,8 +311,8 @@ const STARTERS=[
   {id:'pro',name:'Pro Starter',cost:250,apply:()=>{state.skillLevels[2]=Math.max(state.skillLevels[2],1);state.skillLevels[3]=Math.max(state.skillLevels[3],1);state.skillLevels[4]=Math.max(state.skillLevels[4],1);}},
 ];
 
-let RINK_LENGTH=88,RINK_WIDTH=40,RINK_HALF=44,RINK_HW=20,CORNER_R=4,BOARD_HEIGHT=1.15,BOARD_THICK=.28,GOAL_WIDTH=3.72,GOAL_HEIGHT=1.42,GOAL_DEPTH=1.8,GOAL_X_OFFSET=38.7,BIG_CREASE_INNER=33,BIG_CREASE_OUTER=41,BIG_CREASE_HALF_W=5.5,BIG_CREASE_DEPTH=8,SMALL_BOX_CENTER_X=39.6,SMALL_BOX_DEPTH=2.4,SMALL_BOX_HALF_W=2.2,PLAY_X_LIMIT=31.5;
-const BALL_RADIUS=.18,PLAYER_RADIUS=.45,STICK_LENGTH=1.48,PICKUP_RADIUS=2.2,PLAYER_COLLISION_RADIUS=.9,GOAL_POST_RADIUS=.12;
+let RINK_LENGTH=88,RINK_WIDTH=40,RINK_HALF=44,RINK_HW=20,CORNER_R=4,BOARD_HEIGHT=1.15,BOARD_THICK=.28,GOAL_WIDTH=3,GOAL_HEIGHT=2.1,GOAL_DEPTH=1.8,GOAL_X_OFFSET=38.7,BIG_CREASE_INNER=33,BIG_CREASE_OUTER=41,BIG_CREASE_HALF_W=5.5,BIG_CREASE_DEPTH=8,SMALL_BOX_CENTER_X=39.6,SMALL_BOX_DEPTH=2.4,SMALL_BOX_HALF_W=2.2,PLAY_X_LIMIT=31.5;
+const BALL_RADIUS=.18,PLAYER_RADIUS=.45,STICK_LENGTH=1.48,PICKUP_RADIUS=2.2,PLAYER_COLLISION_RADIUS=.9;
 const FREE_HIT_CLEAR_DIST=6;
 
 const rink=new THREE.Group();scene.add(rink);
@@ -367,15 +367,13 @@ function buildPerimeterBoards(s,theme){
 function createGoal(x){
   const g=new THREE.Group(),d=x>0?1:-1,pm=new THREE.MeshStandardMaterial({color:'#dd4444',roughness:.25,metalness:.7}),nm=new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,transparent:true,opacity:.45,side:THREE.DoubleSide});
   const place=(m,px,py,pz,rx=0,ry=0)=>{m.position.set(px,py,pz);m.rotation.set(rx,ry,0);g.add(m);};
-  const pg=new THREE.CylinderGeometry(GOAL_POST_RADIUS,GOAL_POST_RADIUS,GOAL_HEIGHT,10);
-  place(new THREE.Mesh(pg,pm),x,GOAL_HEIGHT/2,-GOAL_WIDTH/2);
-  place(new THREE.Mesh(pg,pm),x,GOAL_HEIGHT/2,GOAL_WIDTH/2);
-  place(new THREE.Mesh(new THREE.CylinderGeometry(GOAL_POST_RADIUS,GOAL_POST_RADIUS,GOAL_WIDTH,10),pm),x,GOAL_HEIGHT,0,Math.PI/2);
+  const pg=new THREE.CylinderGeometry(.12,.12,GOAL_HEIGHT,8);
+  place(new THREE.Mesh(pg,pm),x,GOAL_HEIGHT/2,-GOAL_WIDTH/2);place(new THREE.Mesh(pg,pm),x,GOAL_HEIGHT/2,GOAL_WIDTH/2);place(new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,GOAL_WIDTH,8),pm),x,GOAL_HEIGHT,0,Math.PI/2);
   const cx=x+d*GOAL_DEPTH/2;
   place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_WIDTH,GOAL_HEIGHT),nm),x+d*GOAL_DEPTH,GOAL_HEIGHT/2,0,0,Math.PI/2);
   place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH,GOAL_WIDTH),nm),cx,GOAL_HEIGHT,0,-Math.PI/2);
-  place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH,GOAL_HEIGHT),nm),cx,GOAL_HEIGHT/2,-GOAL_WIDTH/2);
-  place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH,GOAL_HEIGHT),nm),cx,GOAL_HEIGHT/2,GOAL_WIDTH/2);
+  place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH,GOAL_WIDTH),nm),cx,GOAL_HEIGHT/2,-GOAL_WIDTH/2);
+  place(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_DEPTH,GOAL_WIDTH),nm),cx,GOAL_HEIGHT/2,GOAL_WIDTH/2);
   return g;
 }
 function buildRink(s){
@@ -402,12 +400,9 @@ function setupRink(mode){
   RINK_LENGTH=cfg.length;RINK_WIDTH=cfg.width;RINK_HALF=RINK_LENGTH/2;RINK_HW=RINK_WIDTH/2;
   const s=RINK_WIDTH/40;
   CORNER_R=4*s;
-  const kneelingKeeperWidth=1.24*s;
-  GOAL_WIDTH=kneelingKeeperWidth*3;
-  GOAL_HEIGHT=1.42*Math.max(.85,s);
-  GOAL_DEPTH=1.8*s;GOAL_X_OFFSET=RINK_HALF-5.3*s;
-  BIG_CREASE_INNER=RINK_HALF-11*s;BIG_CREASE_OUTER=RINK_HALF-3*s;BIG_CREASE_HALF_W=Math.max(5.5*s,GOAL_WIDTH*.65);BIG_CREASE_DEPTH=BIG_CREASE_OUTER-BIG_CREASE_INNER;
-  SMALL_BOX_CENTER_X=RINK_HALF-4.4*s;SMALL_BOX_DEPTH=2.4*s;SMALL_BOX_HALF_W=Math.max(2.2*s,GOAL_WIDTH*.56);PLAY_X_LIMIT=BIG_CREASE_INNER-1.5*s;
+  GOAL_WIDTH=3*s;GOAL_HEIGHT=2.1*Math.max(.85,s);GOAL_DEPTH=1.8*s;GOAL_X_OFFSET=RINK_HALF-5.3*s;
+  BIG_CREASE_INNER=RINK_HALF-11*s;BIG_CREASE_OUTER=RINK_HALF-3*s;BIG_CREASE_HALF_W=5.5*s;BIG_CREASE_DEPTH=BIG_CREASE_OUTER-BIG_CREASE_INNER;
+  SMALL_BOX_CENTER_X=RINK_HALF-4.4*s;SMALL_BOX_DEPTH=2.4*s;SMALL_BOX_HALF_W=2.2*s;PLAY_X_LIMIT=BIG_CREASE_INNER-1.5*s;
   buildRink(s);
 }
 function pushOutOfGoals(pos,r){
@@ -1336,15 +1331,6 @@ function resetFaceoff(){
   replayBanner.style.display=skipReplayBtn.style.display=replayOverlay.style.display='none';
   input.charging=input.passAiming=false;input.passTarget=null;powerContainer.classList.remove('active');powerFill.style.width='0%';
 }
-function executeInstantFaceoffPass(winner){
-  if(!winner)return;
-  setPossessor(winner);
-  ball.position.copy(winner.attachPoint());
-  ball.velocity.set(0,0,0);
-  const tgt=findPassTarget(winner,null);
-  if(tgt)passTo(winner,tgt);
-  else pass(winner,42);
-}
 function startFreeHit(team,outPos){
   const opps=team==='blue'?blueTeam:redTeam;let taker=opps[0],best=Infinity;
   for(const p of opps){const d=p.pos.distanceTo(outPos);if(d<best){best=d;taker=p;}}
@@ -1392,10 +1378,9 @@ function endGameFinal(){
   skillPanel.style.display='none';input.charging=input.passAiming=false;powerContainer.classList.remove('active');setPossessor(null);
 }
 function handleFaceoffWin(w){
-  if(state.faceoffResolved||!w)return;state.faceoffResolved=true;state.phase='playing';
-  whistle.classList.remove('active','go');whistle.textContent='';
-  executeInstantFaceoffPass(w);
-  replay.frames.length=0;
+  if(state.faceoffResolved)return;state.faceoffResolved=true;state.phase='playing';
+  whistle.classList.remove('active','go');whistle.textContent='';setPossessor(w);ball.position.copy(w.attachPoint());ball.velocity.set(0,0,0);
+  showMsg(w===human?'You win face-off!':'Opponent wins',1.2);replay.frames.length=0;
 }
 const showMsg=(m,d=1.5)=>{msgCenter.textContent=m;msgCenter.classList.add('show');state.messageTimer=d;};
 const hideMsg=()=>msgCenter.classList.remove('show');
@@ -1598,41 +1583,6 @@ function canTouchBall(p){
   return segDist(p.attachPoint(),ball.prev,ball.position)<.9||segDist(_v2.set(p.pos.x,BALL_RADIUS,p.pos.z),ball.prev,ball.position)<.45;
 }
 
-function bounceBallOffSegment(ax,ay,az,bx,by,bz,combinedRadius){
-  const abx=bx-ax,aby=by-ay,abz=bz-az;
-  const l2=abx*abx+aby*aby+abz*abz;
-  const t=l2>1e-6?Math.max(0,Math.min(1,((ball.position.x-ax)*abx+(ball.position.y-ay)*aby+(ball.position.z-az)*abz)/l2)):0;
-  const cx=ax+abx*t,cy=ay+aby*t,cz=az+abz*t;
-  let dx=ball.position.x-cx,dy=ball.position.y-cy,dz=ball.position.z-cz;
-  const dist=Math.hypot(dx,dy,dz);
-  if(dist>=combinedRadius)return false;
-  if(dist>1e-5){dx/=dist;dy/=dist;dz/=dist;}
-  else{dx=1;dy=.25;dz=0;}
-  ball.position.set(cx+dx*(combinedRadius+.01),Math.max(BALL_RADIUS,cy+dy*(combinedRadius+.01)),cz+dz*(combinedRadius+.01));
-  const vn=ball.velocity.x*dx+ball.velocity.y*dy+ball.velocity.z*dz;
-  if(vn<0){
-    const restitution=.78;
-    ball.velocity.x-=(1+restitution)*vn*dx;
-    ball.velocity.y-=(1+restitution)*vn*dy;
-    ball.velocity.z-=(1+restitution)*vn*dz;
-    ball.velocity.multiplyScalar(.9);
-    if(ball.velocity.length()>2)beep(340,.07,'triangle',.12);
-    return true;
-  }
-  return false;
-}
-function bounceBallOffGoalFrame(){
-  const hitR=BALL_RADIUS+GOAL_POST_RADIUS;
-  let hit=false;
-  for(const d of [-1,1]){
-    const gx=d*GOAL_X_OFFSET,hz=GOAL_WIDTH/2;
-    if(bounceBallOffSegment(gx,0,-hz,gx,GOAL_HEIGHT,-hz,hitR))hit=true;
-    if(bounceBallOffSegment(gx,0,hz,gx,GOAL_HEIGHT,hz,hitR))hit=true;
-    if(bounceBallOffSegment(gx,GOAL_HEIGHT,-hz,gx,GOAL_HEIGHT,hz,hitR))hit=true;
-  }
-  return hit;
-}
-
 function updateBall(dt){
   if(ball.possessor){ball.position.copy(ball.possessor.attachPoint());ball.prev.copy(ball.position);ball.velocity.set(0,0,0);}
   else{
@@ -1643,7 +1593,7 @@ function updateBall(dt){
     ball.position.addScaledVector(ball.velocity,dt);
     if(ball.position.y<=BALL_RADIUS){ball.position.y=BALL_RADIUS;if(ball.velocity.y<-2){ball.velocity.y*=-.5;ball.velocity.x*=.85;ball.velocity.z*=.85;}else ball.velocity.y=0;}
     const mx=RINK_HALF-BALL_RADIUS,mz=RINK_HW-BALL_RADIUS,cleared=(ball.position.y-BALL_RADIUS)>BOARD_HEIGHT;
-    let bounced=bounceBallOffGoalFrame(),over=false;
+    let bounced=false,over=false;
     if(Math.abs(ball.position.x)>mx){if(cleared)over=true;else{ball.position.x=Math.sign(ball.position.x)*mx;ball.velocity.x*=-.65;bounced=true;}}
     if(Math.abs(ball.position.z)>mz){if(cleared)over=true;else{ball.position.z=Math.sign(ball.position.z)*mz;ball.velocity.z*=-.65;bounced=true;}}
     if(!cleared&&clampToRoundedCourt(ball.position,BALL_RADIUS)){
