@@ -274,6 +274,7 @@ body{background:#0a0a14;overflow:hidden;font-family:'Segoe UI',system-ui,sans-se
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"
   onerror="this.onerror=null;this.src='https://unpkg.com/three@0.149.0/build/three.min.js';"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const nowSec = () => performance.now() / 1000;
@@ -488,7 +489,7 @@ function updateSkipButtonUI(){
   else skipReplayBtn.textContent='Vote Skip Replay (0/2) ⏭';
 }
 
-let mpChannel=null,lastMpSync=0;
+let mpChannel=null,mpPeer=null,mpConn=null,lastMpSync=0;
 function genRoomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=chars[Math.floor(Math.random()*chars.length)];return c;}
 function setMpStatus(msg){if(mpStatusText)mpStatusText.textContent=msg;}
 function applyHostIdentityForGuest(hostName,hostColor){
@@ -541,11 +542,78 @@ function openLobby(role,code){
 function closeLobby(){
   mpLobbyEl.style.display='none';
   if(mpChannel){try{mpChannel.close();}catch{}mpChannel=null;}
+  if(mpConn){try{mpConn.close();}catch{}mpConn=null;}
+  if(mpPeer){try{mpPeer.destroy();}catch{}mpPeer=null;}
   state.mp.enabled=false;state.mp.role=null;state.mp.roomCode='';state.mp.connected=false;
 }
+function sendMpHello(code){
+  if(!mpChannel)return;
+  const gName=(teamNameInput.value||DEFAULT_RED_NAME).trim().slice(0,12)||DEFAULT_RED_NAME;
+  const gColor=teamColorInput.value||DEFAULT_RED_COLOR;
+  mpChannel.postMessage({
+    room:code,sender:state.mp.role,type:'hello',
+    guestTeamName:state.mp.role==='guest'?gName:undefined,
+    guestTeamColor:state.mp.role==='guest'?gColor:undefined,
+    hostTeamName:state.mp.role==='host'?((teamNameInput.value||DEFAULT_BLUE_NAME).trim().slice(0,12)||DEFAULT_BLUE_NAME):undefined,
+    hostTeamColor:state.mp.role==='host'?(teamColorInput.value||DEFAULT_BLUE_COLOR):undefined,
+  });
+}
+function attachMpDataConnection(conn,code){
+  if(mpConn&&mpConn!==conn){try{mpConn.close();}catch{}}
+  mpConn=conn;
+  const pendingHandler=mpChannel&&mpChannel.onmessage;
+  const channel={onmessage:pendingHandler||null,postMessage(data){if(conn&&conn.open)conn.send(data);},close(){try{conn.close();}catch{}}};
+  mpChannel=channel;
+  conn.on('data',data=>{if(channel.onmessage)channel.onmessage({data});});
+  conn.on('open',()=>{
+    if(!state.mp.enabled||state.mp.roomCode!==code)return;
+    state.mp.connected=true;
+    updateLobbyUI();
+    setMpStatus(`Connected to room ${code} (${state.mp.role==='host'?'Host · Blue':'Guest · Red'}).`);
+    sendMpHello(code);
+  });
+  conn.on('close',()=>{
+    if(mpConn===conn){state.mp.connected=false;updateLobbyUI();setMpStatus('Opponent disconnected. You can wait for them to reconnect.');}
+  });
+  conn.on('error',err=>{console.error('Floorball multiplayer data connection error:',err);setMpStatus('Connection error. Check the room code and try again.');});
+}
 function connectMpChannel(code){
-  if(mpChannel){try{mpChannel.close();}catch{}}
-  mpChannel=new BroadcastChannel('floorball_room_'+code);
+  if(mpChannel){try{mpChannel.close();}catch{}mpChannel=null;}
+  if(mpConn){try{mpConn.close();}catch{}mpConn=null;}
+  if(mpPeer){try{mpPeer.destroy();}catch{}mpPeer=null;}
+  if(typeof Peer==='undefined'){
+    setMpStatus('Online multiplayer could not load. Check your internet connection and reload the game.');
+    return;
+  }
+  const peerId='floorball-'+code.toLowerCase();
+  const peerOptions={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1};
+  try{mpPeer=state.mp.role==='host'?new Peer(peerId,peerOptions):new Peer(undefined,peerOptions);}
+  catch(err){console.error('PeerJS setup failed:',err);setMpStatus('Could not start online multiplayer. Please reload and try again.');return;}
+  const thisPeer=mpPeer;
+  thisPeer.on('open',id=>{
+    if(mpPeer!==thisPeer||!state.mp.enabled)return;
+    if(state.mp.role==='host'){
+      setMpStatus(`Room ${code} is online. Share the code with your opponent.`);
+    }else{
+      setMpStatus(`Joining room ${code}...`);
+      const conn=thisPeer.connect(peerId,{reliable:true,serialization:'json'});
+      attachMpDataConnection(conn,code);
+    }
+  });
+  if(state.mp.role==='host'){
+    thisPeer.on('connection',conn=>{
+      if(!state.mp.enabled||state.mp.role!=='host') {try{conn.close();}catch{}return;}
+      attachMpDataConnection(conn,code);
+    });
+  }
+  thisPeer.on('error',err=>{
+    console.error('Floorball multiplayer PeerJS error:',err);
+    if(err&&err.type==='unavailable-id')setMpStatus('That room code is already in use. Create a new room code.');
+    else if(err&&err.type==='peer-unavailable')setMpStatus('Room not found. Check the code and make sure the host is online.');
+    else if(err&&err.type==='network')setMpStatus('Could not reach the online connection service. Check your internet connection.');
+    else setMpStatus(`Online connection error: ${err&&err.type?err.type:'please retry'}.`);
+  });
+  mpChannel={onmessage:null,postMessage(data){if(mpConn&&mpConn.open)mpConn.send(data);},close(){if(mpConn){try{mpConn.close();}catch{}}}};
   mpChannel.onmessage=ev=>{
     const d=ev.data;if(!d||d.room!==code||d.sender===state.mp.role)return;
     if(d.type==='hello'){
@@ -703,15 +771,6 @@ function connectMpChannel(code){
       }
     }
   };
-  const gName=(teamNameInput.value||DEFAULT_RED_NAME).trim().slice(0,12)||DEFAULT_RED_NAME;
-  const gColor=teamColorInput.value||DEFAULT_RED_COLOR;
-  mpChannel.postMessage({
-    room:code,sender:state.mp.role,type:'hello',
-    guestTeamName:state.mp.role==='guest'?gName:undefined,
-    guestTeamColor:state.mp.role==='guest'?gColor:undefined,
-    hostTeamName:state.mp.role==='host'?((teamNameInput.value||DEFAULT_BLUE_NAME).trim().slice(0,12)||DEFAULT_BLUE_NAME):undefined,
-    hostTeamColor:state.mp.role==='host'?(teamColorInput.value||DEFAULT_BLUE_COLOR):undefined,
-  });
 }
 function sendGuestAction(action,extra={}){
   if(state.mp.enabled&&state.mp.role==='guest'&&mpChannel){
@@ -863,6 +922,8 @@ class Player{
     this.crouchAmt+=(this.targetCrouch-this.crouchAmt)*Math.min(dt*12,1);
     const cs=1-this.crouchAmt*.4;
     this.bodyMesh.scale.y=cs;this.bodyMesh.position.y=1.12*cs;this.shouldersMesh.position.y=1.4*cs;this.headMesh.position.y=1.7*cs;
+    if(this.receiveFaceUntil>nowSec())this.targetFacing=this.receiveFacing;
+    else this.receiveFaceUntil=0;
     let diff=((((this.targetFacing-this.facing+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2))-Math.PI;
     const mr=(this.isHuman?25:10)*dt;if(Math.abs(diff)>mr)diff=Math.sign(diff)*mr;
     this.facing+=diff;
@@ -1080,6 +1141,12 @@ function isLocalControlledPlayer(p){
 }
 function setPossessor(p){
   if(p&&p!==ball.possessor)state.possessionStart=nowSec();
+  const previousCarrier=ball.lastReleasedBy;
+  if(p&&previousCarrier instanceof Player&&p instanceof Player&&p!==previousCarrier&&p.team===previousCarrier.team){
+    p.receiveFacing=previousCarrier.facing;
+    p.receiveFaceUntil=nowSec()+.9;
+    p.targetFacing=p.receiveFacing;
+  }
   if(p){ball.lastReleasedBy=null;ball.lastReleaseTime=0;}
   if(ball.possessor)ball.possessor.hasBall=false;
   ball.possessor=p;ball.free=!p;if(p)p.hasBall=true;state.ballPossessor=p;ball.lastShooterTeam=null;
@@ -1260,6 +1327,8 @@ function replayEnded(){
   updateSkipButtonUI();
   replayBanner.style.display=skipReplayBtn.style.display='none';
   if(state.settings.pauseAfterReplay){
+    // Release pointer lock so the replay menu buttons can be clicked.
+    if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
     state.phase='replay_paused';replayOverlay.style.display='flex';
     if(state.mp.enabled&&state.mp.role==='host'&&mpChannel){
       mpChannel.postMessage({room:state.mp.roomCode,sender:'host',type:'replay_end',nextPhase:'replay_paused'});
@@ -1350,6 +1419,7 @@ mpJoinBtn.addEventListener('click',()=>{
 });
 lobbyStartBtn.addEventListener('click',()=>{
   if(state.mp.enabled&&state.mp.role==='host'){
+    if(!state.mp.connected||!mpConn||!mpConn.open){setMpStatus('Wait for your opponent to connect before starting.');return;}
     if(mpChannel)mpChannel.postMessage({room:state.mp.roomCode,sender:'host',type:'match_go'});
     launchMatchSession();
   }
@@ -1921,7 +1991,7 @@ window.addEventListener('mousedown',e=>{
     if(gameStarted&&!e.repeat)for(const act of ['forehand','backhand','chip','switchPlayer','camera','steal'])if(state.keybinds[act]===m)doAction(act);
   }
   const overhead=input.camIndex===1||input.camIndex===3;
-  if(gameStarted&&!state.gameOver&&!document.pointerLockElement&&!input.lockFailed&&!overhead){
+  if(gameStarted&&!state.gameOver&&state.phase==='playing'&&!document.pointerLockElement&&!input.lockFailed&&!overhead){
     try{const r=renderer.domElement.requestPointerLock?.();if(r?.catch)r.catch(()=>{input.lockFailed=true;});}catch{input.lockFailed=true;}
   }
 });
